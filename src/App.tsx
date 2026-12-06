@@ -24,6 +24,21 @@ interface DetectInfo {
 
 const isTauri = isShell();
 
+/** 刮削回来的资料（走自家 Pages Functions 中转，不直连 Steam） */
+const SCRAPE_URL = "https://shadowmoon-web.pages.dev/api/games/scrape";
+
+interface ScrapeInfo {
+  ok: boolean;
+  name: string;
+  shortDescription: string;
+  developers: string[];
+  publishers: string[];
+  genres: string[];
+  releaseDate: string;
+  metacritic: number | null;
+  isFree: boolean;
+}
+
 /** 浏览器预览用的假数据 */
 const DEMO: Game[] = [
   { id: "steam:570", name: "Dota 2", source: "steam", path: "", cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/570/header.jpg", size: 42e9, lastPlayed: Date.now() - 3600_000, appid: "570", exe: "" },
@@ -85,6 +100,8 @@ export default function App() {
   const [newName, setNewName] = useState("");
   const [newExe, setNewExe] = useState("");
   const [toast, setToast] = useState<{ msg: string; bad?: boolean } | null>(null);
+  const [scraped, setScraped] = useState<Record<string, ScrapeInfo>>({});
+  const [scraping, setScraping] = useState(false);
   const toastTimer = useRef<number | null>(null);
 
   const notify = useCallback((msg: string, bad = false) => {
@@ -202,6 +219,33 @@ export default function App() {
 
   const selectedGame = games.find((g) => g.id === selected) ?? null;
 
+  // 选中 Steam 游戏时拉一次资料。有缓存就不再请求——
+  // 游戏简介一年也不变，反复打 Steam 既慢又容易被限流。
+  useEffect(() => {
+    if (!selectedGame || selectedGame.source !== "steam") return;
+    const id = selectedGame.appid;
+    if (!id || scraped[id]) return;
+
+    let alive = true;
+    setScraping(true);
+    fetch(`${SCRAPE_URL}?appid=${encodeURIComponent(id)}`)
+      .then((r) => r.json())
+      .then((d: ScrapeInfo & { ok: boolean }) => {
+        if (!alive || !d.ok) return;
+        setScraped((prev) => ({ ...prev, [id]: d }));
+      })
+      .catch(() => {
+        /* 刮不到就算了，封面和名字本来就有 */
+      })
+      .finally(() => {
+        if (alive) setScraping(false);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [selectedGame, scraped]);
+
   return (
     <div className="app">
       <header className="topbar" data-tauri-drag-region>
@@ -295,7 +339,19 @@ export default function App() {
               {SRC_LABEL[selectedGame.source] ?? selectedGame.source}
               {selectedGame.size > 0 && ` · ${humanSize(selectedGame.size)}`}
               {selectedGame.lastPlayed > 0 && ` · ${t("最近游玩")} ${ago(selectedGame.lastPlayed, t)}`}
+              {(() => {
+                const info = scraped[selectedGame.appid];
+                if (!info) return scraping ? ` · ${t("读取资料中")}` : "";
+                const bits = [...(info.developers ?? []), ...(info.genres ?? [])].filter(Boolean);
+                return bits.length ? ` · ${bits.join(" / ")}` : "";
+              })()}
             </div>
+            {(() => {
+              const info = scraped[selectedGame.appid];
+              return info?.shortDescription ? (
+                <div className="dock-desc">{info.shortDescription}</div>
+              ) : null;
+            })()}
           </div>
           <button className="btn primary" onClick={() => void play(selectedGame)}>{t("启动")}</button>
           {selectedGame.source === "manual" && (

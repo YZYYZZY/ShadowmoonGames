@@ -15,7 +15,7 @@ use std::process::Command;
 
 /* ---------------- 数据结构 ---------------- */
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Game {
     /// 唯一键：source:appid

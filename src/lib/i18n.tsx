@@ -45,6 +45,7 @@ const GAMES_EN: Dict = {
   "刚刚": "just now",
   "{n} 分钟前": "{n}m ago",
   "本机安装": "installed",
+  "读取资料中": "Loading info",
 };
 
 const EN: Dict = { ...COMMON_EN, ...GAMES_EN };
