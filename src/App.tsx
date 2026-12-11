@@ -465,7 +465,7 @@ export default function App() {
               <>
                 <div className="ps-titles">
                   {selectedGame ? (
-                    <GameLogo game={selectedGame} className="ps-logo" />
+                    <GameLogo key={selectedGame.id} game={selectedGame} className="ps-logo" />
                   ) : (
                     <div className="ps-name">{t("选择一个游戏")}</div>
                   )}

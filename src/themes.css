@@ -828,7 +828,12 @@ html[data-theme="ps5"] .ps-foot {
 .ps-logo {
   max-height: clamp(28px, 3cqw, 62px);
   max-width: 34cqw;
-  filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.6));
+  /* 有些游戏的 LOGO 本身是深色的（CS2 就是），压在深色背景上基本看不见。
+     垫一层白色外发光当描边：浅色 LOGO 不受影响，深色 LOGO 能救回来。 */
+  filter:
+    drop-shadow(0 0 1px rgba(255, 255, 255, 0.55))
+    drop-shadow(0 0 4px rgba(255, 255, 255, 0.16))
+    drop-shadow(0 4px 16px rgba(0, 0, 0, 0.65));
 }
 
 .ps-play {
@@ -1131,8 +1136,11 @@ html[data-theme="switch"] .detail-hero { height: 38cqw; max-height: 46vh; }
 
 html[data-theme="ps5"] .detail-body,
 html[data-theme="switch"] .detail-body {
+  position: static;   /* 否则 absolute 的关闭按钮会相对这里定位，跑到封面里 */
   max-width: 720px;
-  margin: -64px auto 0;
+  /* 窗口主题靠 -40px 的负边距让封面压住背景图；
+     主机主题背景图高 400px，再负偏移会把封面自己埋掉 */
+  margin: 12px auto 0;
   padding: 0 24px 40px;
   width: 100%;
 }
