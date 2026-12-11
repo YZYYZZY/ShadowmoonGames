@@ -107,6 +107,18 @@ const GAMES_EN: Dict = {
   "预览模式下不能真的添加，装上应用后才行": "Adding needs the installed app, not the preview",
   "正在启动 {name}": "Launching {name}",
   "把 {name} 从库里移除？（不会删游戏文件）": "Remove {name} from the library? (game files stay)",
+
+  // 主机界面
+  "新闻": "News",
+  "相册": "Album",
+  "商店": "Store",
+  "设置": "Settings",
+  "详情": "Details",
+  "开始游戏": "Start",
+  "累计游玩": "Total",
+  "本机": "This PC",
+  "选择一个游戏": "Pick a game",
+  "还没玩过": "Not played yet",
 };
 
 const EN: Dict = { ...COMMON_EN, ...GAMES_EN };

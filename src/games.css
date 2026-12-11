@@ -1207,3 +1207,617 @@ html[data-theme="switch"] .detail-body { margin-top: -64px; }
 .view-switch .chip { min-width: 40px; justify-content: center; }
 
 .toolbar { min-height: 40px; }
+
+/* ============================================================
+   Steam 主题：游戏列表侧栏 + 顶部大横幅
+   ============================================================ */
+
+.side-head {
+  padding: 2px 8px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--sm-fg);
+}
+
+.side-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 46%;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.side-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--sm-fg-2);
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.side-item:hover { background: rgba(102, 192, 244, 0.1); color: #fff; }
+.side-item.on { background: rgba(102, 192, 244, 0.18); color: #fff; }
+
+.side-thumb {
+  flex: none;
+  width: 38px;
+  height: 18px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--sm-surface-3);
+  display: grid;
+  place-items: center;
+}
+.side-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.side-thumb b { font-size: 9px; font-weight: 500; color: var(--sm-fg-3); }
+
+.side-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.side-live {
+  margin-left: auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #8bc53f;
+  animation: sm-pulse 1.8s ease-in-out infinite;
+}
+
+.side-groups {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sm-line);
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* 顶部横幅：Steam 的记忆点全在这条大图和那个蓝按钮上 */
+.steam-hero {
+  position: relative;
+  flex: none;
+  height: 200px;
+  margin: 0;
+  background-color: #0e1621;
+  background-size: cover;
+  background-position: center 35%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.steam-hero-inner {
+  padding: 0 26px 20px;
+}
+
+.steam-hero-name {
+  font-size: 22px;
+  font-weight: 500;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+
+.steam-hero-sub {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #a9bccc;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+
+.steam-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.steam-play {
+  height: 30px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #75b022, #588a1b);
+  color: #eaf7dd;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.steam-play:hover { background: linear-gradient(90deg, #8ac926, #6aa021); }
+
+.steam-more {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.32);
+  color: #d6e2ec;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.steam-more:hover { background: rgba(0, 0, 0, 0.5); color: #fff; }
+
+/* Steam 的库是胶囊横条，不是 16:9 大图 */
+html[data-theme="steam"] .cover { aspect-ratio: 460 / 215; }
+
+/* ============================================================
+   Switch 2：顶部圆形功能行 + 底部三段状态栏
+   ============================================================ */
+
+.sw-icons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.sw-ic {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #dfe3e8;
+  color: #4a4f56;
+}
+.sw-ic svg { width: 16px; height: 16px; }
+
+.sw-foot { justify-content: space-between; }
+
+.sw-user {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--sm-fg-2);
+}
+
+.sw-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3c34a, #c98f1e);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.sw-mid { color: var(--sm-fg-3); }
+
+.sw-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sm-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 信号格：三条递增短竖线 */
+.sw-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
+.sw-bars i {
+  width: 2px;
+  border-radius: 1px;
+  background: var(--sm-fg-3);
+}
+.sw-bars i:nth-child(1) { height: 4px; }
+.sw-bars i:nth-child(2) { height: 7px; }
+.sw-bars i:nth-child(3) { height: 10px; }
+
+/* 选中项加白圈放大：Switch 的焦点就是「卡片浮起来 + 一圈白」 */
+html[data-theme="switch"] .row-track .tile {
+  border-radius: 14px;
+  transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.22s ease;
+}
+html[data-theme="switch"] .row-track .tile.on {
+  transform: scale(1.18);
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 18px 40px rgba(0, 0, 0, 0.22);
+}
+html[data-theme="switch"] .row-track .cover { border-radius: 12px; }
+
+/* ============================================================
+   PS5：背景随选中游戏变色 + 底部大字标题
+   ============================================================ */
+
+.console-stage::after { z-index: 2; }
+
+/* 背景层：拿选中游戏的封面铺底，再压暗 + 模糊，
+   这是 PS5 最核心的一眼印象——背景会跟着你选的东西变 */
+html[data-theme="ps5"] .console-stage {
+  position: relative;
+  isolation: isolate;
+}
+
+html[data-theme="ps5"] .console-stage::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  z-index: -1;
+  width: auto;
+  background-image: var(--ps-bg, none);
+  background-size: cover;
+  background-position: center;
+  filter: blur(64px) saturate(1.5) brightness(0.32);
+  opacity: 0.9;
+  transition: background-image 0.45s ease;
+}
+
+html[data-theme="ps5"] .row-track .tile.on {
+  transform: scale(1.16);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.75);
+}
+
+html[data-theme="ps5"] .row-track .tile {
+  transition: transform 0.24s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.24s ease;
+}
+
+.ps-brand { flex: none; }
+
+.ps-foot {
+  height: 76px;
+  padding: 0 28px;
+  gap: 18px;
+  border-top: 0;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.55));
+}
+
+.ps-titles { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+
+.ps-name {
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 40vw;
+}
+
+.ps-sub { font-size: 10.5px; color: #8f9bb0; }
+
+.ps-play {
+  flex: none;
+  height: 34px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 999px;
+  background: #f2f5fa;
+  color: #0a0e16;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ps-play:hover { background: #fff; }
+.ps-play:disabled { opacity: 0.35; cursor: default; }
+
+.ps-more {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: transparent;
+  color: #cfd8e6;
+  cursor: pointer;
+}
+.ps-more:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.ps-more:disabled { opacity: 0.35; cursor: default; }
+
+.ps-hint { font-size: 10.5px; color: #5d6779; }
+
+/* ============================================================
+   Steam 主题：游戏列表侧栏 + 顶部大横幅
+   ============================================================ */
+
+.side-head {
+  padding: 2px 8px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--sm-fg);
+}
+
+.side-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 46%;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.side-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--sm-fg-2);
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.side-item:hover { background: rgba(102, 192, 244, 0.1); color: #fff; }
+.side-item.on { background: rgba(102, 192, 244, 0.18); color: #fff; }
+
+.side-thumb {
+  flex: none;
+  width: 38px;
+  height: 18px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--sm-surface-3);
+  display: grid;
+  place-items: center;
+}
+.side-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.side-thumb b { font-size: 9px; font-weight: 500; color: var(--sm-fg-3); }
+
+.side-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.side-live {
+  margin-left: auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #8bc53f;
+  animation: sm-pulse 1.8s ease-in-out infinite;
+}
+
+.side-groups {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sm-line);
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* 顶部横幅：Steam 的记忆点全在这条大图和那个蓝按钮上 */
+.steam-hero {
+  position: relative;
+  flex: none;
+  height: 200px;
+  margin: 0;
+  background-color: #0e1621;
+  background-size: cover;
+  background-position: center 35%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.steam-hero-inner {
+  padding: 0 26px 20px;
+}
+
+.steam-hero-name {
+  font-size: 22px;
+  font-weight: 500;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+
+.steam-hero-sub {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #a9bccc;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+
+.steam-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.steam-play {
+  height: 30px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #75b022, #588a1b);
+  color: #eaf7dd;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.steam-play:hover { background: linear-gradient(90deg, #8ac926, #6aa021); }
+
+.steam-more {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.32);
+  color: #d6e2ec;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.steam-more:hover { background: rgba(0, 0, 0, 0.5); color: #fff; }
+
+/* Steam 的库是胶囊横条，不是 16:9 大图 */
+html[data-theme="steam"] .cover { aspect-ratio: 460 / 215; }
+
+/* ============================================================
+   Switch 2：顶部圆形功能行 + 底部三段状态栏
+   ============================================================ */
+
+.sw-icons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.sw-ic {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #dfe3e8;
+  color: #4a4f56;
+}
+.sw-ic svg { width: 16px; height: 16px; }
+
+.sw-foot { justify-content: space-between; }
+
+.sw-user {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--sm-fg-2);
+}
+
+.sw-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3c34a, #c98f1e);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.sw-mid { color: var(--sm-fg-3); }
+
+.sw-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sm-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 信号格：三条递增短竖线 */
+.sw-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
+.sw-bars i {
+  width: 2px;
+  border-radius: 1px;
+  background: var(--sm-fg-3);
+}
+.sw-bars i:nth-child(1) { height: 4px; }
+.sw-bars i:nth-child(2) { height: 7px; }
+.sw-bars i:nth-child(3) { height: 10px; }
+
+/* 选中项加白圈放大：Switch 的焦点就是「卡片浮起来 + 一圈白」 */
+html[data-theme="switch"] .row-track .tile {
+  border-radius: 14px;
+  transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.22s ease;
+}
+html[data-theme="switch"] .row-track .tile.on {
+  transform: scale(1.18);
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 18px 40px rgba(0, 0, 0, 0.22);
+}
+html[data-theme="switch"] .row-track .cover { border-radius: 12px; }
+
+/* ============================================================
+   PS5：背景随选中游戏变色 + 底部大字标题
+   ============================================================ */
+
+.console-stage::after { z-index: 2; }
+
+/* 背景层：拿选中游戏的封面铺底，再压暗 + 模糊，
+   这是 PS5 最核心的一眼印象——背景会跟着你选的东西变 */
+html[data-theme="ps5"] .console-stage {
+  position: relative;
+  isolation: isolate;
+}
+
+html[data-theme="ps5"] .console-stage::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  z-index: -1;
+  width: auto;
+  background-image: var(--ps-bg, none);
+  background-size: cover;
+  background-position: center;
+  filter: blur(64px) saturate(1.5) brightness(0.32);
+  opacity: 0.9;
+  transition: background-image 0.45s ease;
+}
+
+html[data-theme="ps5"] .row-track .tile.on {
+  transform: scale(1.16);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.75);
+}
+
+html[data-theme="ps5"] .row-track .tile {
+  transition: transform 0.24s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.24s ease;
+}
+
+.ps-brand { flex: none; }
+
+.ps-foot {
+  height: 76px;
+  padding: 0 28px;
+  gap: 18px;
+  border-top: 0;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.55));
+}
+
+.ps-titles { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+
+.ps-name {
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 40vw;
+}
+
+.ps-sub { font-size: 10.5px; color: #8f9bb0; }
+
+.ps-play {
+  flex: none;
+  height: 34px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 999px;
+  background: #f2f5fa;
+  color: #0a0e16;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ps-play:hover { background: #fff; }
+.ps-play:disabled { opacity: 0.35; cursor: default; }
+
+.ps-more {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: transparent;
+  color: #cfd8e6;
+  cursor: pointer;
+}
+.ps-more:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.ps-more:disabled { opacity: 0.35; cursor: default; }
+
+.ps-hint { font-size: 10.5px; color: #5d6779; }

@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useI18n, PreferenceControls } from "./lib/i18n";
 import { isShell } from "./lib/format";
-import { useLibrary, type Game } from "./games/useLibrary";
+import { useLibrary, humanPlaytime, type Game } from "./games/useLibrary";
 import { Tile } from "./games/Tile";
 import { Detail } from "./games/Detail";
 import { buildCategories, matchCategory, sortGames, SORT_LABEL, type SortKey } from "./games/categories";
@@ -75,12 +75,12 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [meta.fullscreen]);
 
-  // 运行计时的显示需要每秒动一下
+  // 运行计时和主机状态栏的时间都要走秒，两种场景才需要每秒刷新
   useEffect(() => {
-    if (!lib.session) return;
+    if (!lib.session && meta.layout !== "row") return;
     const id = window.setInterval(() => setTick(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [lib.session]);
+  }, [lib.session, meta.layout]);
 
   /* ---------------- 分类 ---------------- */
 
@@ -123,6 +123,14 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [meta.layout, filtered, selected]);
+
+  // 焦点必须留在视野中间：主机界面靠「聚光灯」告诉你在哪，
+  // 用方向键走出屏幕却不滚动，是最容易让人失去方向感的做法
+  useEffect(() => {
+    if (meta.layout !== "row" || !selected) return;
+    const el = document.querySelector<HTMLElement>(`.row-track [data-id="${CSS.escape(selected)}"]`);
+    el?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }, [selected, meta.layout]);
 
   /* ---------------- 操作 ---------------- */
 
@@ -237,6 +245,8 @@ export default function App() {
   }, [lib, notify, t]);
 
   const selectedGame = lib.games.find((g) => g.id === selected) ?? null;
+  /** Steam 主题顶部横幅用：优先当前选中，否则列表第一个 */
+  const heroGame = filtered.find((g) => g.id === selected) ?? filtered[0] ?? null;
   const playingId = lib.session?.id ?? "";
   const sessionSecs = lib.session ? Math.floor((tick - lib.session.startedAt) / 1000) : 0;
 
@@ -371,13 +381,50 @@ export default function App() {
         <>
           {/* 主机风格：极简顶栏 + 横向内容 + 底部信息条 */}
           <header className="console-top">
-            <span className="brand">Shadowmoon <b>Games</b></span>
+            {theme === "switch" && (
+              <div className="sw-icons">
+                {/* 装饰性功能行：主机系统里这五个圆图标是固定不动的，
+                    少了它整屏就只剩一排方块，认不出是什么系统 */}
+                <span className="sw-ic" title={t("新闻")}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="M7 9h6M7 13h4M17 9v6" />
+                  </svg>
+                </span>
+                <span className="sw-ic" title={t("相册")}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="m5 16 4-4 3 3 3-3 4 4" />
+                    <circle cx="15" cy="9.5" r="1.2" />
+                  </svg>
+                </span>
+                <span className="sw-ic" title={t("商店")}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                    <path d="M5 8h14l-1.2 11H6.2L5 8Z" />
+                    <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+                  </svg>
+                </span>
+                <span className="sw-ic" title={t("设置")}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                    <circle cx="12" cy="12" r="3.2" />
+                    <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+                  </svg>
+                </span>
+                <span className="sw-ic" title={t("关闭")}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                    <path d="M12 4v8" />
+                    <path d="M7.5 7a7 7 0 1 0 9 0" />
+                  </svg>
+                </span>
+              </div>
+            )}
+            {theme === "ps5" && <span className="brand ps-brand">Shadowmoon <b>Games</b></span>}
             <div className="console-cats">
               <button className={`cat${cat === "all" ? " on" : ""}`} onClick={() => setCat("all")}>
                 {t("全部游戏")}
               </button>
               {groups.slice(0, 2).map((grp) =>
-                grp.items.slice(0, 4).map((it) => (
+                grp.items.slice(0, 3).map((it) => (
                   <button key={it.key} className={`cat${cat === it.key ? " on" : ""}`} onClick={() => setCat(it.key)}>
                     {it.label}
                   </button>
@@ -393,7 +440,14 @@ export default function App() {
           </header>
           {themePicker}
 
-          <div className="console-stage">
+          <div
+            className="console-stage"
+            style={
+              theme === "ps5" && selectedGame?.cover
+                ? ({ "--ps-bg": `url("${selectedGame.cover}")` } as CSSProperties)
+                : undefined
+            }
+          >
             {filtered.length === 0 ? (
               <div className="empty">
                 <p>{lib.games.length ? t("这里没有符合条件的游戏") : t("点扫描看看本机装了什么")}</p>
@@ -403,10 +457,58 @@ export default function App() {
             )}
           </div>
 
-          <footer className="console-foot">
-            <span className="foot-count">{filtered.length} / {lib.games.length}</span>
-            <span className="foot-hint">{t("← → 选择 · 双击启动")}{meta.fullscreen ? ` · ${t("Esc 退出全屏")}` : ""}</span>
-            {selectedGame && <span className="foot-name">{selectedGame.name}</span>}
+          <footer className={theme === "ps5" ? "console-foot ps-foot" : "console-foot sw-foot"}>
+            {theme === "ps5" ? (
+              <>
+                <div className="ps-titles">
+                  <div className="ps-name">{selectedGame?.name ?? t("选择一个游戏")}</div>
+                  {selectedGame && lib.totalSeconds(selectedGame) >= 60 && (
+                    <div className="ps-sub">
+                      {t("游玩时长")} {humanPlaytime(lib.totalSeconds(selectedGame))}
+                    </div>
+                  )}
+                </div>
+                <button
+                  className="ps-play"
+                  disabled={!selectedGame}
+                  onClick={() => selectedGame && void play(selectedGame)}
+                >
+                  {selectedGame && playingId === selectedGame.id ? t("正在运行") : t("开始游戏")}
+                </button>
+                <button
+                  className="ps-more"
+                  disabled={!selectedGame}
+                  onClick={() => selectedGame && setDetailOpen(true)}
+                  aria-label={t("详情")}
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                    <circle cx="3" cy="8" r="1.4" />
+                    <circle cx="8" cy="8" r="1.4" />
+                    <circle cx="13" cy="8" r="1.4" />
+                  </svg>
+                </button>
+                <span className="spacer" />
+                <span className="ps-hint">{t("← → 选择 · 双击启动 · Esc 退出全屏")}</span>
+              </>
+            ) : (
+              <>
+                <span className="sw-user">
+                  <span className="sw-avatar" />
+                  {t("本机")}
+                </span>
+                <span className="spacer" />
+                <span className="sw-mid">
+                  {t("累计游玩")} {humanPlaytime(lib.libraryTotal) || "—"} · {lib.games.length} {t("个游戏")}
+                </span>
+                <span className="spacer" />
+                <span className="sw-right">
+                  {new Date(tick).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}
+                  <span className="sw-bars" aria-hidden>
+                    <i /><i /><i />
+                  </span>
+                </span>
+              </>
+            )}
           </footer>
 
           {detailPanel}
@@ -429,7 +531,32 @@ export default function App() {
           {themePicker}
 
           <div className="body">
-            {theme === "steam" && <aside className="sidebar">{categoryNav}</aside>}
+            {theme === "steam" && (
+              <aside className="sidebar">
+                <div className="side-head">{t("库")}</div>
+                <div className="side-list">
+                  {filtered.map((g) => (
+                    <button
+                      key={g.id}
+                      className={`side-item${selected === g.id ? " on" : ""}${playingId === g.id ? " live" : ""}`}
+                      onClick={() => {
+                        setSelected(g.id);
+                        setDetailOpen(true);
+                      }}
+                      onDoubleClick={() => void play(g)}
+                      title={g.name}
+                    >
+                      <span className="side-thumb">
+                        {g.cover ? <img src={g.cover} alt="" loading="lazy" /> : <b>{g.name.charAt(0)}</b>}
+                      </span>
+                      <span className="side-name">{g.name}</span>
+                      {playingId === g.id && <span className="side-live" />}
+                    </button>
+                  ))}
+                </div>
+                <div className="side-groups">{categoryNav}</div>
+              </aside>
+            )}
 
             <div className="main">
               <div className="toolbar">
@@ -478,6 +605,41 @@ export default function App() {
                   spellCheck={false}
                 />
               </div>
+
+              {/* Steam 的辨识度一半在这条横幅上：大图 + 一行字 + 一个蓝按钮 */}
+              {theme === "steam" && view === "library" && heroGame && (
+                <div
+                  className="steam-hero"
+                  style={
+                    heroGame.cover
+                      ? { backgroundImage: `linear-gradient(90deg, #0e1621 6%, rgba(14,22,33,0.55) 55%, rgba(14,22,33,0) 100%), url("${heroGame.cover}")` }
+                      : undefined
+                  }
+                >
+                  <div className="steam-hero-inner">
+                    <div className="steam-hero-name">{heroGame.name}</div>
+                    <div className="steam-hero-sub">
+                      {(() => {
+                        const secs = lib.totalSeconds(heroGame);
+                        const lp = lib.lastPlayedOf(heroGame);
+                        const bits: string[] = [];
+                        if (secs >= 60) bits.push(`${t("游玩时长")} ${humanPlaytime(secs)}`);
+                        if (lp > 0) bits.push(t("最近游玩"));
+                        if (heroGame.size > 0) bits.push(`${heroGame.size / 1024 ** 3 >= 10 ? Math.round(heroGame.size / 1024 ** 3) : (heroGame.size / 1024 ** 3).toFixed(1)} GB`);
+                        return bits.join(" · ") || t("还没玩过");
+                      })()}
+                    </div>
+                    <div className="steam-hero-actions">
+                      <button className="steam-play" onClick={() => void play(heroGame)}>
+                        {playingId === heroGame.id ? t("正在运行") : t("开始游戏")}
+                      </button>
+                      <button className="steam-more" onClick={() => { setSelected(heroGame.id); setDetailOpen(true); }}>
+                        {t("详情")}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className="grid-wrap">
                 {filtered.length === 0 ? (

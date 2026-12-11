@@ -43,6 +43,7 @@ export function Tile({ game, selected, playtime, sourceLabel, playing, onSelect,
     <button
       type="button"
       className={`tile${selected ? " on" : ""}${playing ? " playing" : ""}`}
+      data-id={game.id}
       onClick={onSelect}
       onDoubleClick={onPlay}
       title={`${game.name}\n双击启动`}
