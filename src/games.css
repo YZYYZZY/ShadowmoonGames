@@ -1821,3 +1821,663 @@ html[data-theme="ps5"] .row-track .tile {
 .ps-more:disabled { opacity: 0.35; cursor: default; }
 
 .ps-hint { font-size: 10.5px; color: #5d6779; }
+
+/* ============================================================
+   按 16:9 基准校准尺寸
+   ------------------------------------------------------------
+   之前的卡片是固定 px（PS5 300 / Switch 168），换个窗口尺寸比例就散了。
+   真实主机界面是按 1920×1080 排的版，所以这里全部换成 vw——
+   窗口多大，卡片都保持同一个相对比例，这才是「像」的地基。
+   ============================================================ */
+
+/* ---------- PS5：卡片 18.5vw（1920 下 355px），间距 1.7vw ---------- */
+html[data-theme="ps5"] .row-track {
+  gap: 1.7vw;
+  padding-inline: 0;
+  scroll-padding-inline: 50%;
+  justify-content: flex-start;
+}
+
+html[data-theme="ps5"] .row-track .tile { width: 18.5vw; }
+
+/* 首尾占位：让第一个卡也能真正居中，否则一进来焦点贴在左边，
+   PS5 的「聚光灯」感立刻消失 */
+html[data-theme="ps5"] .row-track::before,
+html[data-theme="ps5"] .row-track::after {
+  content: "";
+  flex: 0 0 calc(50% - 9.25vw - 0.85vw);
+}
+html[data-theme="ps5"] .row-track::before { margin-right: -1.7vw; }
+
+/* 未选中的卡压暗：PS5 只有焦点是亮的 */
+html[data-theme="ps5"] .row-track .tile {
+  opacity: 0.5;
+  filter: saturate(0.7);
+  transition: opacity 0.24s ease, filter 0.24s ease,
+    transform 0.24s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.24s ease;
+}
+html[data-theme="ps5"] .row-track .tile:hover { opacity: 0.82; }
+html[data-theme="ps5"] .row-track .tile.on {
+  opacity: 1;
+  filter: none;
+  transform: none;            /* 卡本身不放大，靠明暗和阴影做焦点 */
+  box-shadow: 0 2.2vw 5vw rgba(0, 0, 0, 0.62);
+}
+
+html[data-theme="ps5"] .row-track .cover { border-radius: 3px; }
+
+/* PS5 卡下方不挂文字，信息全交给底部那条大字 */
+html[data-theme="ps5"] .row-track .tile-info { display: none; }
+
+html[data-theme="ps5"] .console-stage { padding: 0; }
+html[data-theme="ps5"] .row-track { padding-block: 2vw; }
+
+.ps-name { font-size: 1.45vw; min-font-size: 15px; }
+.ps-play { height: 2.4vw; min-height: 30px; padding: 0 1.9vw; font-size: 0.72vw; }
+
+/* ---------- Switch 2：图标 10.4vw（1920 下 200px），间距 1.25vw ---------- */
+html[data-theme="switch"] .row-track {
+  gap: 1.25vw;
+  padding-inline: 0;
+  scroll-padding-inline: 50%;
+  justify-content: flex-start;
+}
+
+html[data-theme="switch"] .row-track::before,
+html[data-theme="switch"] .row-track::after {
+  content: "";
+  flex: 0 0 calc(50% - 5.2vw - 0.625vw);
+}
+html[data-theme="switch"] .row-track::before { margin-right: -1.25vw; }
+
+html[data-theme="switch"] .row-track .tile { width: 10.4vw; }
+html[data-theme="switch"] .row-track .cover { border-radius: 1vw; }
+
+/* Switch 的选中项下方是要显示名字的 */
+html[data-theme="switch"] .row-track .tile-info {
+  display: block;
+  padding: 0.7vw 0 0;
+  text-align: center;
+}
+html[data-theme="switch"] .row-track .tile-name {
+  font-size: 0.63vw;
+  color: var(--sm-fg-2);
+}
+html[data-theme="switch"] .row-track .tile-sub { display: none; }
+
+html[data-theme="switch"] .row-track .tile {
+  border-radius: 1vw;
+  background: transparent;
+  border-color: transparent;
+}
+
+html[data-theme="switch"] .row-track .tile.on {
+  transform: scale(1.12);
+  border-radius: 1.1vw;
+  box-shadow:
+    0 0 0 0.18vw #fff,
+    0 1.2vw 2.6vw rgba(0, 0, 0, 0.2);
+}
+html[data-theme="switch"] .row-track .tile.on .tile-name { color: var(--sm-fg); }
+
+html[data-theme="switch"] .console-stage { padding: 0; }
+
+/* ---------- Steam：胶囊 11.5vw（1920 下 221px），横幅 15.6vw ---------- */
+html[data-theme="steam"] .steam-hero { height: 15.6vw; min-height: 120px; }
+html[data-theme="steam"] .grid {
+  grid-template-columns: repeat(auto-fill, minmax(11.5vw, 1fr));
+  gap: 0.42vw;
+  min-width: 0;
+}
+html[data-theme="steam"] .grid .cover { aspect-ratio: 460 / 215; }
+html[data-theme="steam"] .steam-hero-name { font-size: 1.15vw; }
+html[data-theme="steam"] .steam-hero-inner { padding: 0 1.5vw 1.1vw; }
+
+/* 窗口主题不该跟着 vw 缩得太小：低于 1100px 时回到固定栅格 */
+@media (max-width: 1100px) {
+  html[data-theme="steam"] .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+  html[data-theme="steam"] .steam-hero { height: 200px; }
+  html[data-theme="steam"] .steam-hero-name { font-size: 20px; }
+  html[data-theme="steam"] .steam-hero-inner { padding: 0 20px 16px; }
+}
+
+/* ============================================================
+   按 16:9 基准校准尺寸
+   ------------------------------------------------------------
+   之前的卡片是固定 px（PS5 300 / Switch 168），换个窗口尺寸比例就散了。
+   真实主机界面是按 1920×1080 排的版，所以这里全部换成 vw——
+   窗口多大，卡片都保持同一个相对比例，这才是「像」的地基。
+   ============================================================ */
+
+/* ---------- PS5：卡片 18.5vw（1920 下 355px），间距 1.7vw ---------- */
+html[data-theme="ps5"] .row-track {
+  gap: 1.7vw;
+  padding-inline: 0;
+  scroll-padding-inline: 50%;
+  justify-content: flex-start;
+}
+
+html[data-theme="ps5"] .row-track .tile { width: 18.5vw; }
+
+/* 首尾占位：让第一个卡也能真正居中，否则一进来焦点贴在左边，
+   PS5 的「聚光灯」感立刻消失 */
+html[data-theme="ps5"] .row-track::before,
+html[data-theme="ps5"] .row-track::after {
+  content: "";
+  flex: 0 0 calc(50% - 9.25vw - 0.85vw);
+}
+html[data-theme="ps5"] .row-track::before { margin-right: -1.7vw; }
+
+/* 未选中的卡压暗：PS5 只有焦点是亮的 */
+html[data-theme="ps5"] .row-track .tile {
+  opacity: 0.5;
+  filter: saturate(0.7);
+  transition: opacity 0.24s ease, filter 0.24s ease,
+    transform 0.24s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.24s ease;
+}
+html[data-theme="ps5"] .row-track .tile:hover { opacity: 0.82; }
+html[data-theme="ps5"] .row-track .tile.on {
+  opacity: 1;
+  filter: none;
+  transform: none;            /* 卡本身不放大，靠明暗和阴影做焦点 */
+  box-shadow: 0 2.2vw 5vw rgba(0, 0, 0, 0.62);
+}
+
+html[data-theme="ps5"] .row-track .cover { border-radius: 3px; }
+
+/* PS5 卡下方不挂文字，信息全交给底部那条大字 */
+html[data-theme="ps5"] .row-track .tile-info { display: none; }
+
+html[data-theme="ps5"] .console-stage { padding: 0; }
+html[data-theme="ps5"] .row-track { padding-block: 2vw; }
+
+.ps-name { font-size: 1.45vw; min-font-size: 15px; }
+.ps-play { height: 2.4vw; min-height: 30px; padding: 0 1.9vw; font-size: 0.72vw; }
+
+/* ---------- Switch 2：图标 10.4vw（1920 下 200px），间距 1.25vw ---------- */
+html[data-theme="switch"] .row-track {
+  gap: 1.25vw;
+  padding-inline: 0;
+  scroll-padding-inline: 50%;
+  justify-content: flex-start;
+}
+
+html[data-theme="switch"] .row-track::before,
+html[data-theme="switch"] .row-track::after {
+  content: "";
+  flex: 0 0 calc(50% - 5.2vw - 0.625vw);
+}
+html[data-theme="switch"] .row-track::before { margin-right: -1.25vw; }
+
+html[data-theme="switch"] .row-track .tile { width: 10.4vw; }
+html[data-theme="switch"] .row-track .cover { border-radius: 1vw; }
+
+/* Switch 的选中项下方是要显示名字的 */
+html[data-theme="switch"] .row-track .tile-info {
+  display: block;
+  padding: 0.7vw 0 0;
+  text-align: center;
+}
+html[data-theme="switch"] .row-track .tile-name {
+  font-size: 0.63vw;
+  color: var(--sm-fg-2);
+}
+html[data-theme="switch"] .row-track .tile-sub { display: none; }
+
+html[data-theme="switch"] .row-track .tile {
+  border-radius: 1vw;
+  background: transparent;
+  border-color: transparent;
+}
+
+html[data-theme="switch"] .row-track .tile.on {
+  transform: scale(1.12);
+  border-radius: 1.1vw;
+  box-shadow:
+    0 0 0 0.18vw #fff,
+    0 1.2vw 2.6vw rgba(0, 0, 0, 0.2);
+}
+html[data-theme="switch"] .row-track .tile.on .tile-name { color: var(--sm-fg); }
+
+html[data-theme="switch"] .console-stage { padding: 0; }
+
+/* ---------- Steam：胶囊 11.5vw（1920 下 221px），横幅 15.6vw ---------- */
+html[data-theme="steam"] .steam-hero { height: 15.6vw; min-height: 120px; }
+html[data-theme="steam"] .grid {
+  grid-template-columns: repeat(auto-fill, minmax(11.5vw, 1fr));
+  gap: 0.42vw;
+  min-width: 0;
+}
+html[data-theme="steam"] .grid .cover { aspect-ratio: 460 / 215; }
+html[data-theme="steam"] .steam-hero-name { font-size: 1.15vw; }
+html[data-theme="steam"] .steam-hero-inner { padding: 0 1.5vw 1.1vw; }
+
+/* 窗口主题不该跟着 vw 缩得太小：低于 1100px 时回到固定栅格 */
+@media (max-width: 1100px) {
+  html[data-theme="steam"] .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+  html[data-theme="steam"] .steam-hero { height: 200px; }
+  html[data-theme="steam"] .steam-hero-name { font-size: 20px; }
+  html[data-theme="steam"] .steam-hero-inner { padding: 0 20px 16px; }
+}
+
+/* ============================================================
+   尺寸：比例跟随视口，但不允许缩到失真
+   ------------------------------------------------------------
+   纯 vw 在 819px 宽的窗口里会把 Switch 图标压到 85px，看着像缩略图；
+   纯 px 在 1920 下又不够大。clamp 两头都守住：
+   小窗口有下限、大屏保持 16:9 下的真实比例。
+   ============================================================ */
+
+html[data-theme="ps5"] {
+  --ps-card: clamp(260px, 18.5vw, 355px);
+  --ps-gap: clamp(18px, 1.7vw, 32px);
+}
+
+html[data-theme="ps5"] .row-track { gap: var(--ps-gap); }
+html[data-theme="ps5"] .row-track .tile { width: var(--ps-card); }
+
+html[data-theme="ps5"] .row-track::before,
+html[data-theme="ps5"] .row-track::after {
+  flex: 0 0 calc(50% - var(--ps-card) / 2 - var(--ps-gap) / 2);
+}
+html[data-theme="ps5"] .row-track::before { margin-right: calc(var(--ps-gap) * -1); }
+
+html[data-theme="ps5"] .row-track .tile.on {
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.62);
+}
+html[data-theme="ps5"] .row-track .cover { border-radius: 3px; }
+
+.ps-name { font-size: clamp(16px, 1.45vw, 28px); }
+.ps-sub { font-size: clamp(10px, 0.6vw, 12px); }
+.ps-play {
+  height: clamp(32px, 2.4vw, 46px);
+  padding: 0 clamp(18px, 1.9vw, 36px);
+  font-size: clamp(12px, 0.72vw, 14px);
+}
+.ps-more { width: clamp(32px, 2.4vw, 46px); height: clamp(32px, 2.4vw, 46px); }
+.ps-hint { font-size: clamp(10px, 0.58vw, 12px); }
+.ps-foot { height: clamp(64px, 6.2vw, 120px); padding: 0 clamp(20px, 1.6vw, 32px); }
+
+html[data-theme="ps5"] .console-cats .cat { font-size: clamp(11px, 0.62vw, 13px); }
+html[data-theme="ps5"] .console-top { height: clamp(46px, 3.6vw, 70px); }
+
+/* ---------- Switch 2 ---------- */
+html[data-theme="switch"] {
+  --sw-tile: clamp(132px, 10.4vw, 200px);
+  --sw-gap: clamp(14px, 1.25vw, 24px);
+}
+
+html[data-theme="switch"] .row-track { gap: var(--sw-gap); }
+html[data-theme="switch"] .row-track .tile { width: var(--sw-tile); }
+
+html[data-theme="switch"] .row-track::before,
+html[data-theme="switch"] .row-track::after {
+  flex: 0 0 calc(50% - var(--sw-tile) / 2 - var(--sw-gap) / 2);
+}
+html[data-theme="switch"] .row-track::before { margin-right: calc(var(--sw-gap) * -1); }
+
+html[data-theme="switch"] .row-track .cover { border-radius: clamp(9px, 1vw, 20px); }
+html[data-theme="switch"] .row-track .tile { border-radius: clamp(9px, 1vw, 20px); }
+html[data-theme="switch"] .row-track .tile.on { border-radius: clamp(10px, 1.1vw, 22px); }
+html[data-theme="switch"] .row-track .tile.on {
+  box-shadow: 0 0 0 clamp(2px, 0.18vw, 4px) #fff, 0 14px 34px rgba(0, 0, 0, 0.2);
+}
+
+html[data-theme="switch"] .row-track .tile-info { padding: clamp(6px, 0.7vw, 14px) 0 0; }
+html[data-theme="switch"] .row-track .tile-name { font-size: clamp(9px, 0.63vw, 12px); }
+
+.sw-foot { height: clamp(52px, 4.2vw, 80px); padding: 0 clamp(16px, 1.4vw, 28px); }
+.sw-ic { width: clamp(26px, 1.9vw, 36px); height: clamp(26px, 1.9vw, 36px); }
+.sw-ic svg { width: 55%; height: 55%; }
+html[data-theme="switch"] .console-top { height: clamp(44px, 3.4vw, 64px); padding: 0 clamp(14px, 1.2vw, 24px); }
+
+/* ---------- Steam ---------- */
+html[data-theme="steam"] .steam-hero { height: clamp(150px, 15.6vw, 300px); }
+html[data-theme="steam"] .steam-hero-name { font-size: clamp(18px, 1.15vw, 26px); }
+html[data-theme="steam"] .steam-hero-inner { padding: 0 clamp(16px, 1.5vw, 30px) clamp(14px, 1.1vw, 22px); }
+
+@media (max-width: 1100px) {
+  html[data-theme="ps5"] .row-track .tile { width: 260px; }
+  html[data-theme="switch"] .row-track .tile { width: 132px; }
+}
+
+/* ============================================================
+   尺寸：比例跟随视口，但不允许缩到失真
+   ------------------------------------------------------------
+   纯 vw 在 819px 宽的窗口里会把 Switch 图标压到 85px，看着像缩略图；
+   纯 px 在 1920 下又不够大。clamp 两头都守住：
+   小窗口有下限、大屏保持 16:9 下的真实比例。
+   ============================================================ */
+
+html[data-theme="ps5"] {
+  --ps-card: clamp(260px, 18.5vw, 355px);
+  --ps-gap: clamp(18px, 1.7vw, 32px);
+}
+
+html[data-theme="ps5"] .row-track { gap: var(--ps-gap); }
+html[data-theme="ps5"] .row-track .tile { width: var(--ps-card); }
+
+html[data-theme="ps5"] .row-track::before,
+html[data-theme="ps5"] .row-track::after {
+  flex: 0 0 calc(50% - var(--ps-card) / 2 - var(--ps-gap) / 2);
+}
+html[data-theme="ps5"] .row-track::before { margin-right: calc(var(--ps-gap) * -1); }
+
+html[data-theme="ps5"] .row-track .tile.on {
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.62);
+}
+html[data-theme="ps5"] .row-track .cover { border-radius: 3px; }
+
+.ps-name { font-size: clamp(16px, 1.45vw, 28px); }
+.ps-sub { font-size: clamp(10px, 0.6vw, 12px); }
+.ps-play {
+  height: clamp(32px, 2.4vw, 46px);
+  padding: 0 clamp(18px, 1.9vw, 36px);
+  font-size: clamp(12px, 0.72vw, 14px);
+}
+.ps-more { width: clamp(32px, 2.4vw, 46px); height: clamp(32px, 2.4vw, 46px); }
+.ps-hint { font-size: clamp(10px, 0.58vw, 12px); }
+.ps-foot { height: clamp(64px, 6.2vw, 120px); padding: 0 clamp(20px, 1.6vw, 32px); }
+
+html[data-theme="ps5"] .console-cats .cat { font-size: clamp(11px, 0.62vw, 13px); }
+html[data-theme="ps5"] .console-top { height: clamp(46px, 3.6vw, 70px); }
+
+/* ---------- Switch 2 ---------- */
+html[data-theme="switch"] {
+  --sw-tile: clamp(132px, 10.4vw, 200px);
+  --sw-gap: clamp(14px, 1.25vw, 24px);
+}
+
+html[data-theme="switch"] .row-track { gap: var(--sw-gap); }
+html[data-theme="switch"] .row-track .tile { width: var(--sw-tile); }
+
+html[data-theme="switch"] .row-track::before,
+html[data-theme="switch"] .row-track::after {
+  flex: 0 0 calc(50% - var(--sw-tile) / 2 - var(--sw-gap) / 2);
+}
+html[data-theme="switch"] .row-track::before { margin-right: calc(var(--sw-gap) * -1); }
+
+html[data-theme="switch"] .row-track .cover { border-radius: clamp(9px, 1vw, 20px); }
+html[data-theme="switch"] .row-track .tile { border-radius: clamp(9px, 1vw, 20px); }
+html[data-theme="switch"] .row-track .tile.on { border-radius: clamp(10px, 1.1vw, 22px); }
+html[data-theme="switch"] .row-track .tile.on {
+  box-shadow: 0 0 0 clamp(2px, 0.18vw, 4px) #fff, 0 14px 34px rgba(0, 0, 0, 0.2);
+}
+
+html[data-theme="switch"] .row-track .tile-info { padding: clamp(6px, 0.7vw, 14px) 0 0; }
+html[data-theme="switch"] .row-track .tile-name { font-size: clamp(9px, 0.63vw, 12px); }
+
+.sw-foot { height: clamp(52px, 4.2vw, 80px); padding: 0 clamp(16px, 1.4vw, 28px); }
+.sw-ic { width: clamp(26px, 1.9vw, 36px); height: clamp(26px, 1.9vw, 36px); }
+.sw-ic svg { width: 55%; height: 55%; }
+html[data-theme="switch"] .console-top { height: clamp(44px, 3.4vw, 64px); padding: 0 clamp(14px, 1.2vw, 24px); }
+
+/* ---------- Steam ---------- */
+html[data-theme="steam"] .steam-hero { height: clamp(150px, 15.6vw, 300px); }
+html[data-theme="steam"] .steam-hero-name { font-size: clamp(18px, 1.15vw, 26px); }
+html[data-theme="steam"] .steam-hero-inner { padding: 0 clamp(16px, 1.5vw, 30px) clamp(14px, 1.1vw, 22px); }
+
+@media (max-width: 1100px) {
+  html[data-theme="ps5"] .row-track .tile { width: 260px; }
+  html[data-theme="switch"] .row-track .tile { width: 132px; }
+}
+
+/* ============================================================
+   主机主题：16:9 信箱
+   ------------------------------------------------------------
+   Switch / PS5 的界面是按 16:9 设计的。在 819×900 这种竖屏窗口里，
+   无论怎么排都「不像」——因为形状本身就不对。
+
+   所以把界面装进一个 16:9 的屏里：宽窗口时铺满，窄/竖窗口时上下留黑边。
+   这跟「在电脑上看主机系统演示」是同一个观感。
+   真机全屏（1920×1080）时比例正好，看不到黑边。
+   ============================================================ */
+
+html[data-theme="ps5"] #root,
+html[data-theme="switch"] #root {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: #000;
+}
+
+html[data-theme="ps5"] .app,
+html[data-theme="switch"] .app {
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 24px 70px rgba(0, 0, 0, 0.65);
+}
+
+/* 屏内所有尺寸都按「屏宽」算，不能再按视口算——
+   否则竖屏时 18.5vw 会比屏本身还宽 */
+html[data-theme="ps5"] .app { container-type: inline-size; }
+html[data-theme="switch"] .app { container-type: inline-size; }
+
+@supports (container-type: inline-size) {
+  html[data-theme="ps5"] .row-track .tile { width: 18.5cqw; }
+  html[data-theme="ps5"] .row-track { gap: 1.7cqw; }
+  html[data-theme="ps5"] .row-track::before,
+  html[data-theme="ps5"] .row-track::after { flex-basis: calc(50% - 9.25cqw - 0.85cqw); }
+
+  html[data-theme="switch"] .row-track .tile { width: 10.4cqw; }
+  html[data-theme="switch"] .row-track { gap: 1.25cqw; }
+  html[data-theme="switch"] .row-track::before,
+  html[data-theme="switch"] .row-track::after { flex-basis: calc(50% - 5.2cqw - 0.625cqw); }
+
+  html[data-theme="ps5"] .ps-name { font-size: 1.45cqw; }
+  html[data-theme="ps5"] .ps-play { height: 2.4cqw; padding: 0 1.9cqw; font-size: 0.72cqw; }
+  html[data-theme="ps5"] .ps-more { width: 2.4cqw; height: 2.4cqw; }
+  html[data-theme="ps5"] .ps-foot { height: 6.2cqw; padding: 0 1.6cqw; }
+  html[data-theme="ps5"] .console-top { height: 3.6cqw; }
+  html[data-theme="ps5"] .console-cats .cat { font-size: 0.62cqw; }
+  html[data-theme="ps5"] .ps-hint,
+  html[data-theme="ps5"] .ps-sub { font-size: 0.6cqw; }
+
+  html[data-theme="switch"] .row-track .tile-name { font-size: 0.63cqw; }
+  html[data-theme="switch"] .row-track .tile-info { padding: 0.7cqw 0 0; }
+  html[data-theme="switch"] .sw-foot { height: 4.2cqw; padding: 0 1.4cqw; }
+  html[data-theme="switch"] .sw-ic { width: 1.9cqw; height: 1.9cqw; }
+  html[data-theme="switch"] .console-top { height: 3.4cqw; padding: 0 1.2cqw; }
+  html[data-theme="switch"] .console-cats .cat { font-size: 0.6cqw; }
+  html[data-theme="switch"] .sw-user,
+  html[data-theme="switch"] .sw-mid,
+  html[data-theme="switch"] .sw-right { font-size: 0.58cqw; }
+}
+
+/* ============================================================
+   主机主题：16:9 信箱
+   ------------------------------------------------------------
+   Switch / PS5 的界面是按 16:9 设计的。在 819×900 这种竖屏窗口里，
+   无论怎么排都「不像」——因为形状本身就不对。
+
+   所以把界面装进一个 16:9 的屏里：宽窗口时铺满，窄/竖窗口时上下留黑边。
+   这跟「在电脑上看主机系统演示」是同一个观感。
+   真机全屏（1920×1080）时比例正好，看不到黑边。
+   ============================================================ */
+
+html[data-theme="ps5"] #root,
+html[data-theme="switch"] #root {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: #000;
+}
+
+html[data-theme="ps5"] .app,
+html[data-theme="switch"] .app {
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 24px 70px rgba(0, 0, 0, 0.65);
+}
+
+/* 屏内所有尺寸都按「屏宽」算，不能再按视口算——
+   否则竖屏时 18.5vw 会比屏本身还宽 */
+html[data-theme="ps5"] .app { container-type: inline-size; }
+html[data-theme="switch"] .app { container-type: inline-size; }
+
+@supports (container-type: inline-size) {
+  html[data-theme="ps5"] .row-track .tile { width: 18.5cqw; }
+  html[data-theme="ps5"] .row-track { gap: 1.7cqw; }
+  html[data-theme="ps5"] .row-track::before,
+  html[data-theme="ps5"] .row-track::after { flex-basis: calc(50% - 9.25cqw - 0.85cqw); }
+
+  html[data-theme="switch"] .row-track .tile { width: 10.4cqw; }
+  html[data-theme="switch"] .row-track { gap: 1.25cqw; }
+  html[data-theme="switch"] .row-track::before,
+  html[data-theme="switch"] .row-track::after { flex-basis: calc(50% - 5.2cqw - 0.625cqw); }
+
+  html[data-theme="ps5"] .ps-name { font-size: 1.45cqw; }
+  html[data-theme="ps5"] .ps-play { height: 2.4cqw; padding: 0 1.9cqw; font-size: 0.72cqw; }
+  html[data-theme="ps5"] .ps-more { width: 2.4cqw; height: 2.4cqw; }
+  html[data-theme="ps5"] .ps-foot { height: 6.2cqw; padding: 0 1.6cqw; }
+  html[data-theme="ps5"] .console-top { height: 3.6cqw; }
+  html[data-theme="ps5"] .console-cats .cat { font-size: 0.62cqw; }
+  html[data-theme="ps5"] .ps-hint,
+  html[data-theme="ps5"] .ps-sub { font-size: 0.6cqw; }
+
+  html[data-theme="switch"] .row-track .tile-name { font-size: 0.63cqw; }
+  html[data-theme="switch"] .row-track .tile-info { padding: 0.7cqw 0 0; }
+  html[data-theme="switch"] .sw-foot { height: 4.2cqw; padding: 0 1.4cqw; }
+  html[data-theme="switch"] .sw-ic { width: 1.9cqw; height: 1.9cqw; }
+  html[data-theme="switch"] .console-top { height: 3.4cqw; padding: 0 1.2cqw; }
+  html[data-theme="switch"] .console-cats .cat { font-size: 0.6cqw; }
+  html[data-theme="switch"] .sw-user,
+  html[data-theme="switch"] .sw-mid,
+  html[data-theme="switch"] .sw-right { font-size: 0.58cqw; }
+}
+
+/* ============================================================
+   容器内尺寸：图形跟比例，文字设下限
+   ------------------------------------------------------------
+   cqw 对卡片、间距是对的（比例不失真），但文字不能纯按比例：
+   0.58cqw 在 1280 宽的屏里只有 7px，糊成一团。
+   图形用 clamp(下限, cqw, 上限)，文字下限给到可读的 10–11px。
+   ============================================================ */
+
+@supports (container-type: inline-size) {
+  /* ---------- PS5 ---------- */
+  html[data-theme="ps5"] .row-track .tile { width: clamp(240px, 20.5cqw, 400px); }
+  html[data-theme="ps5"] .row-track { gap: clamp(18px, 1.7cqw, 34px); }
+  html[data-theme="ps5"] .row-track::before,
+  html[data-theme="ps5"] .row-track::after {
+    flex-basis: calc(50% - clamp(240px, 20.5cqw, 400px) / 2 - clamp(18px, 1.7cqw, 34px) / 2);
+  }
+
+  html[data-theme="ps5"] .ps-name { font-size: clamp(17px, 1.8cqw, 34px); }
+  html[data-theme="ps5"] .ps-sub { font-size: clamp(10px, 0.62cqw, 13px); }
+  html[data-theme="ps5"] .ps-play {
+    height: clamp(30px, 2.4cqw, 46px);
+    padding: 0 clamp(18px, 1.9cqw, 38px);
+    font-size: clamp(12px, 0.72cqw, 15px);
+  }
+  html[data-theme="ps5"] .ps-more { width: clamp(30px, 2.4cqw, 46px); height: clamp(30px, 2.4cqw, 46px); }
+  html[data-theme="ps5"] .ps-foot { height: clamp(64px, 6.2cqw, 124px); padding: 0 clamp(18px, 1.6cqw, 32px); }
+  html[data-theme="ps5"] .console-top { height: clamp(44px, 3.6cqw, 72px); }
+  html[data-theme="ps5"] .console-cats .cat {
+    font-size: clamp(11px, 0.64cqw, 14px);
+    height: clamp(22px, 1.5cqw, 30px);
+    padding: 0 clamp(8px, 0.7cqw, 14px);
+  }
+  html[data-theme="ps5"] .ps-hint { font-size: clamp(9px, 0.58cqw, 12px); }
+  html[data-theme="ps5"] .brand { font-size: clamp(10px, 0.58cqw, 12px); }
+
+  /* ---------- Switch 2 ---------- */
+  html[data-theme="switch"] .row-track .tile { width: clamp(128px, 10.4cqw, 200px); }
+  html[data-theme="switch"] .row-track { gap: clamp(14px, 1.25cqw, 26px); }
+  html[data-theme="switch"] .row-track::before,
+  html[data-theme="switch"] .row-track::after {
+    flex-basis: calc(50% - clamp(128px, 10.4cqw, 200px) / 2 - clamp(14px, 1.25cqw, 26px) / 2);
+  }
+
+  html[data-theme="switch"] .row-track .tile-name { font-size: clamp(10px, 0.64cqw, 13px); }
+  html[data-theme="switch"] .row-track .tile-info { padding: clamp(6px, 0.7cqw, 14px) 0 0; }
+  html[data-theme="switch"] .sw-foot { height: clamp(50px, 4.2cqw, 84px); padding: 0 clamp(14px, 1.4cqw, 28px); }
+  html[data-theme="switch"] .sw-ic { width: clamp(24px, 1.9cqw, 36px); height: clamp(24px, 1.9cqw, 36px); }
+  html[data-theme="switch"] .console-top { height: clamp(42px, 3.4cqw, 66px); padding: 0 clamp(12px, 1.2cqw, 24px); }
+  html[data-theme="switch"] .console-cats .cat {
+    font-size: clamp(11px, 0.62cqw, 14px);
+    height: clamp(22px, 1.5cqw, 30px);
+    padding: 0 clamp(8px, 0.7cqw, 14px);
+  }
+  html[data-theme="switch"] .sw-user,
+  html[data-theme="switch"] .sw-mid,
+  html[data-theme="switch"] .sw-right { font-size: clamp(9.5px, 0.58cqw, 13px); }
+  html[data-theme="switch"] .sw-avatar { width: clamp(18px, 1.2cqw, 26px); height: clamp(18px, 1.2cqw, 26px); }
+}
+
+/* 未选中的卡不该压得太狠：真实 PS5 只是略暗，不是半透明 */
+html[data-theme="ps5"] .row-track .tile { opacity: 0.62; }
+html[data-theme="ps5"] .row-track .tile:hover { opacity: 0.85; }
+
+/* ============================================================
+   容器内尺寸：图形跟比例，文字设下限
+   ------------------------------------------------------------
+   cqw 对卡片、间距是对的（比例不失真），但文字不能纯按比例：
+   0.58cqw 在 1280 宽的屏里只有 7px，糊成一团。
+   图形用 clamp(下限, cqw, 上限)，文字下限给到可读的 10–11px。
+   ============================================================ */
+
+@supports (container-type: inline-size) {
+  /* ---------- PS5 ---------- */
+  html[data-theme="ps5"] .row-track .tile { width: clamp(240px, 20.5cqw, 400px); }
+  html[data-theme="ps5"] .row-track { gap: clamp(18px, 1.7cqw, 34px); }
+  html[data-theme="ps5"] .row-track::before,
+  html[data-theme="ps5"] .row-track::after {
+    flex-basis: calc(50% - clamp(240px, 20.5cqw, 400px) / 2 - clamp(18px, 1.7cqw, 34px) / 2);
+  }
+
+  html[data-theme="ps5"] .ps-name { font-size: clamp(17px, 1.8cqw, 34px); }
+  html[data-theme="ps5"] .ps-sub { font-size: clamp(10px, 0.62cqw, 13px); }
+  html[data-theme="ps5"] .ps-play {
+    height: clamp(30px, 2.4cqw, 46px);
+    padding: 0 clamp(18px, 1.9cqw, 38px);
+    font-size: clamp(12px, 0.72cqw, 15px);
+  }
+  html[data-theme="ps5"] .ps-more { width: clamp(30px, 2.4cqw, 46px); height: clamp(30px, 2.4cqw, 46px); }
+  html[data-theme="ps5"] .ps-foot { height: clamp(64px, 6.2cqw, 124px); padding: 0 clamp(18px, 1.6cqw, 32px); }
+  html[data-theme="ps5"] .console-top { height: clamp(44px, 3.6cqw, 72px); }
+  html[data-theme="ps5"] .console-cats .cat {
+    font-size: clamp(11px, 0.64cqw, 14px);
+    height: clamp(22px, 1.5cqw, 30px);
+    padding: 0 clamp(8px, 0.7cqw, 14px);
+  }
+  html[data-theme="ps5"] .ps-hint { font-size: clamp(9px, 0.58cqw, 12px); }
+  html[data-theme="ps5"] .brand { font-size: clamp(10px, 0.58cqw, 12px); }
+
+  /* ---------- Switch 2 ---------- */
+  html[data-theme="switch"] .row-track .tile { width: clamp(128px, 10.4cqw, 200px); }
+  html[data-theme="switch"] .row-track { gap: clamp(14px, 1.25cqw, 26px); }
+  html[data-theme="switch"] .row-track::before,
+  html[data-theme="switch"] .row-track::after {
+    flex-basis: calc(50% - clamp(128px, 10.4cqw, 200px) / 2 - clamp(14px, 1.25cqw, 26px) / 2);
+  }
+
+  html[data-theme="switch"] .row-track .tile-name { font-size: clamp(10px, 0.64cqw, 13px); }
+  html[data-theme="switch"] .row-track .tile-info { padding: clamp(6px, 0.7cqw, 14px) 0 0; }
+  html[data-theme="switch"] .sw-foot { height: clamp(50px, 4.2cqw, 84px); padding: 0 clamp(14px, 1.4cqw, 28px); }
+  html[data-theme="switch"] .sw-ic { width: clamp(24px, 1.9cqw, 36px); height: clamp(24px, 1.9cqw, 36px); }
+  html[data-theme="switch"] .console-top { height: clamp(42px, 3.4cqw, 66px); padding: 0 clamp(12px, 1.2cqw, 24px); }
+  html[data-theme="switch"] .console-cats .cat {
+    font-size: clamp(11px, 0.62cqw, 14px);
+    height: clamp(22px, 1.5cqw, 30px);
+    padding: 0 clamp(8px, 0.7cqw, 14px);
+  }
+  html[data-theme="switch"] .sw-user,
+  html[data-theme="switch"] .sw-mid,
+  html[data-theme="switch"] .sw-right { font-size: clamp(9.5px, 0.58cqw, 13px); }
+  html[data-theme="switch"] .sw-avatar { width: clamp(18px, 1.2cqw, 26px); height: clamp(18px, 1.2cqw, 26px); }
+}
+
+/* 未选中的卡不该压得太狠：真实 PS5 只是略暗，不是半透明 */
+html[data-theme="ps5"] .row-track .tile { opacity: 0.62; }
+html[data-theme="ps5"] .row-track .tile:hover { opacity: 0.85; }

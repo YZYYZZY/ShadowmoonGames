@@ -72,6 +72,13 @@ export function applyTheme(id: ThemeId): void {
 const KEY = "shadowmoon.games.theme";
 
 export function loadTheme(): ThemeId {
+  // ?theme=ps5 可以直接指定：调界面和截图对比时省得每次都点一遍
+  try {
+    const q = new URLSearchParams(location.search).get("theme");
+    if (THEMES.some((t) => t.id === q)) return q as ThemeId;
+  } catch {
+    /* 非浏览器环境，忽略 */
+  }
   const v = typeof localStorage !== "undefined" ? localStorage.getItem(KEY) : null;
   return THEMES.some((t) => t.id === v) ? (v as ThemeId) : "default";
 }

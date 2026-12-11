@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>主题预览 · 16:9</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #08080a; }
+  body { display: grid; place-items: center; font: 11px/1.4 system-ui, sans-serif; color: #555; }
+  /* 1280×720 缩到 806×453：形状是真实主机比例，不再是竖屏拉长 */
+  .screen {
+    position: absolute; top: 0; left: 0;
+    width: 1280px; height: 720px;
+    transform: scale(0.628); transform-origin: top left;
+    border: 0;
+    background: #000;
+  }
+  .holder {
+    position: relative;
+    width: 804px; height: 452px;
+    overflow: hidden; border-radius: 6px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 24px 70px rgba(0,0,0,.7);
+  }
+  .tag { position: fixed; left: 12px; top: 10px; letter-spacing: .16em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<span class="tag" id="tag">ps5</span>
+<div class="holder"><iframe class="screen" id="f"></iframe></div>
+<script>
+  const theme = (location.hash || "#ps5").slice(1);
+  document.getElementById("tag").textContent = theme;
+  document.getElementById("f").src = `http://127.0.0.1:4201/?theme=${theme}`;
+</script>
+</body>
+</html>
