@@ -119,6 +119,8 @@ const GAMES_EN: Dict = {
   "本机": "This PC",
   "选择一个游戏": "Pick a game",
   "还没玩过": "Not played yet",
+  "正在扫描磁盘…": "Scanning library…",
+  "个已有资料": "with metadata",
 };
 
 const EN: Dict = { ...COMMON_EN, ...GAMES_EN };

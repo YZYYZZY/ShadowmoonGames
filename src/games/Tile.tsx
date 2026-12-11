@@ -22,6 +22,31 @@ export function Cover({ game, className = "" }: { game: Game; className?: string
   );
 }
 
+/**
+ * 游戏 LOGO。
+ *
+ * Steam 的 CDN 上有每个游戏的官方透明 LOGO，直接拼 URL 就能拿：
+ *   /steam/apps/{appid}/logo.png
+ * 这是主机界面和「游戏库」最大的观感差别之一——真机底部是游戏自己的标志，
+ * 不是系统字体的标题。拿不到（非 Steam 游戏、CDN 挂了）就回退成文字。
+ */
+export function GameLogo({ game, className = "" }: { game: Game; className?: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (game.source !== "steam" || !game.appid || failed) {
+    return <span className={`game-logo text ${className}`}>{game.name}</span>;
+  }
+  return (
+    <img
+      className={`game-logo ${className}`}
+      src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appid}/logo.png`}
+      alt={game.name}
+      draggable={false}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 interface TileProps {
   game: Game;
   selected: boolean;

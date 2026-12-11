@@ -6,6 +6,7 @@ import "misans/lib/Normal/MiSans-Medium.min.css";
 
 import "../../../packages/tokens/tokens.css";
 import "./games.css";
+import "./themes.css";
 import { initPrefs } from "../../../packages/i18n/prefs";
 import App from "./App";
 

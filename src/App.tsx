@@ -4,8 +4,8 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useI18n, PreferenceControls } from "./lib/i18n";
 import { isShell } from "./lib/format";
 import { useLibrary, humanPlaytime, type Game } from "./games/useLibrary";
-import { Tile } from "./games/Tile";
-import { Detail } from "./games/Detail";
+import { Tile, GameLogo } from "./games/Tile";
+import { Detail, humanSize } from "./games/Detail";
 import { buildCategories, matchCategory, sortGames, SORT_LABEL, type SortKey } from "./games/categories";
 import { THEMES, applyTheme, loadTheme, saveTheme, themeMeta, type ThemeId } from "./games/theme";
 
@@ -95,6 +95,9 @@ export default function App() {
   );
 
   const groups = useMemo(() => buildCategories(lib.games, catCtx), [lib.games, catCtx]);
+
+  const totalSize = useMemo(() => lib.games.reduce((sum, g) => sum + g.size, 0), [lib.games]);
+  const scrapedCount = Object.keys(lib.scraped).length;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -461,7 +464,11 @@ export default function App() {
             {theme === "ps5" ? (
               <>
                 <div className="ps-titles">
-                  <div className="ps-name">{selectedGame?.name ?? t("选择一个游戏")}</div>
+                  {selectedGame ? (
+                    <GameLogo game={selectedGame} className="ps-logo" />
+                  ) : (
+                    <div className="ps-name">{t("选择一个游戏")}</div>
+                  )}
                   {selectedGame && lib.totalSeconds(selectedGame) >= 60 && (
                     <div className="ps-sub">
                       {t("游玩时长")} {humanPlaytime(lib.totalSeconds(selectedGame))}
@@ -529,6 +536,23 @@ export default function App() {
             {winControls}
           </header>
           {themePicker}
+
+          {/* Steam 的顶部状态条：真机这里常年挂着下载/好友状态。
+              我们没有那些数据，就照实显示自己的——扫描状态和资料进度 */}
+          {theme === "steam" && (
+            <div className="steam-statusbar">
+              <span className={`ss-pip${lib.loading ? " busy" : ""}`} />
+              <span className="ss-text">
+                {lib.loading
+                  ? t("正在扫描磁盘…")
+                  : `${lib.games.length} ${t("个游戏")}${totalSize > 0 ? ` · ${humanSize(totalSize)}` : ""}`}
+              </span>
+              <span className="spacer" />
+              <span className="ss-right">
+                {lib.scraping ? t("正在读取资料…") : `${scrapedCount} ${t("个已有资料")}`}
+              </span>
+            </div>
+          )}
 
           <div className="body">
             {theme === "steam" && (

@@ -1,0 +1,1172 @@
+/* ============================================================================
+ * Shadowmoon Games · 布局与主题
+ * ----------------------------------------------------------------------------
+ * games.css 负责「与主题无关」的部分：窗口、按钮、输入框、封面、空态。
+ * 这个文件负责：主体结构、卡片、详情、四套界面主题、尺寸体系。
+ *
+ * 三段，从上到下：
+ *   1. 结构     —— 侧栏 / 内容区 / 工具栏 / 卡片 / 详情
+ *   2. 主题     —— 默认 · Steam · Switch 2 · PS5（含各自的 token 覆盖）
+ *   3. 尺寸     —— 16:9 信箱 + 容器百分比 + 文字下限，全部集中在这一节改
+ *
+ * 铁律：一个主题只改「怎么摆」和「用什么色」，不改组件结构。
+ * 组件里有 theme 分支，但只用于结构差异（侧栏 / 横幅 / 状态栏），不做样式判断。
+ * ========================================================================= */
+
+/* ============================================================
+   1. 结构
+   ============================================================ */
+
+.body { flex: 1; display: flex; min-height: 0; }
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+}
+
+/* ---------- 侧栏（Steam 用） ---------- */
+
+.sidebar {
+  flex: 0 0 210px;
+  width: 210px;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 0;
+  border-right: 1px solid var(--sm-line);
+  background: var(--sm-bg-raised);
+  overflow: hidden;
+}
+
+.side-head {
+  flex: none;
+  padding: 2px 8px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--sm-fg);
+}
+
+.side-list {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 44%;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.side-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  flex: none;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--sm-fg-2);
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.side-item:hover { background: rgba(102, 192, 244, 0.1); color: #fff; }
+.side-item.on { background: rgba(102, 192, 244, 0.18); color: #fff; }
+
+.side-thumb {
+  flex: none;
+  width: 38px;
+  height: 18px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--sm-surface-3);
+  display: grid;
+  place-items: center;
+}
+.side-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.side-thumb b { font-size: 9px; font-weight: 500; color: var(--sm-fg-3); }
+
+.side-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.side-live {
+  margin-left: auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #8bc53f;
+  animation: sm-pulse 1.8s ease-in-out infinite;
+}
+
+.side-groups {
+  flex: 1;
+  min-height: 0;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sm-line);
+  overflow-y: auto;
+}
+
+/* ---------- 分类导航 ---------- */
+
+.cats { display: flex; flex-direction: column; gap: 2px; }
+.cat-group { margin-top: 12px; }
+
+.cat-label {
+  padding: 0 8px 4px;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sm-fg-3);
+}
+
+.cat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--sm-r-control);
+  background: transparent;
+  color: var(--sm-fg-2);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--sm-dur-hover) var(--sm-ease);
+}
+
+.cat span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat b { flex: none; font-weight: 400; font-size: 10px; color: var(--sm-fg-3); }
+.cat:hover { background: var(--sm-hover-2); color: var(--sm-fg); }
+
+/* 选中态用内嵌金线，不用整块高亮：金只标「焦点在哪」 */
+.cat.on {
+  background: var(--sm-surface-2);
+  color: var(--sm-fg);
+  box-shadow: inset 2px 0 0 var(--sm-gold);
+}
+.cat.on b { color: var(--sm-gold); }
+
+.cat.action { color: var(--sm-fg-3); font-size: 11.5px; }
+.cat.action:hover { color: var(--sm-gold); }
+.cat:disabled { opacity: 0.5; cursor: default; }
+
+/* ---------- 工具栏 ---------- */
+
+.toolbar { min-height: 40px; }
+
+.sort {
+  flex: none;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-control);
+  background: var(--sm-bg-raised);
+  color: var(--sm-fg-2);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.sort:focus { outline: none; border-color: var(--sm-gold-line); }
+
+.cats-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cats-row::-webkit-scrollbar { height: 0; }
+.cats-row .chip { flex: none; }
+
+.view-switch { flex: none; }
+.view-switch .chip { min-width: 40px; justify-content: center; }
+
+/* ---------- 卡片 ---------- */
+
+.tile {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-panel);
+  background: var(--sm-bg-raised);
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  transition:
+    transform 0.18s var(--sm-ease-enter),
+    border-color var(--sm-dur-hover) var(--sm-ease),
+    background var(--sm-dur-hover) var(--sm-ease),
+    box-shadow var(--sm-dur-hover) var(--sm-ease),
+    opacity 0.24s ease;
+}
+
+.tile:hover { border-color: var(--sm-line-strong); background: var(--sm-surface-2); }
+.tile.on { border-color: var(--sm-gold-line); box-shadow: 0 0 0 1px var(--sm-gold-line); }
+
+.tile-art { position: relative; }
+.tile:hover .cover img { transform: scale(1.04); }
+
+/* 封面：默认 16:9，各主题按需要改比例（Steam 用胶囊） */
+.cover {
+  aspect-ratio: 16 / 9;
+  background: var(--sm-surface-3);
+  overflow: hidden;
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s var(--sm-ease-enter);
+}
+
+.cover.fallback { display: grid; place-items: center; }
+
+.tile-live {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sm-gold);
+  box-shadow: 0 0 0 3px rgba(243, 195, 74, 0.16);
+  animation: sm-pulse 1.8s ease-in-out infinite;
+}
+
+.tile-info { padding: 8px 10px 9px; }
+
+.tile-name {
+  font-size: 12px;
+  color: var(--sm-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-sub {
+  display: flex;
+  gap: 7px;
+  margin-top: 3px;
+  font-size: 9.5px;
+  color: var(--sm-fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.tile-sub .src {
+  padding: 0 4px;
+  border: 1px solid var(--sm-line);
+  border-radius: 2px;
+  font-size: 9px;
+  line-height: 13px;
+}
+
+@keyframes sm-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* 网格：各行独立高度，否则同一行里最高的那张会把邻居的封面拉长 */
+.grid { align-items: start; }
+
+/* 游戏墙：只有海报，没有文字 */
+.wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 6px;
+  align-items: start;
+}
+
+.wall .tile { border-radius: 6px; border-color: transparent; background: transparent; }
+.wall .tile-info { display: none; }
+.wall .tile:hover { transform: translateY(-2px); border-color: var(--sm-gold-line); }
+.wall .tile.on { box-shadow: 0 0 0 2px var(--sm-gold); border-color: transparent; }
+.wall .cover { aspect-ratio: 460 / 215; }
+
+/* 没有封面时的首字母：给一块有质感的底，别像加载失败 */
+.cover.fallback {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(243, 195, 74, 0.08), transparent 70%),
+    linear-gradient(150deg, var(--sm-surface-2), var(--sm-surface-3));
+}
+.cover.fallback span {
+  font-size: 34px;
+  font-weight: 400;
+  color: var(--sm-fg-3);
+  opacity: 0.72;
+}
+
+/* ---------- 运行计时 ---------- */
+
+.session {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--sm-line);
+  border-radius: 999px;
+  background: var(--sm-surface-2);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.session-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--sm-gold);
+  animation: sm-pulse 1.8s ease-in-out infinite;
+}
+
+.session-name { color: var(--sm-fg-2); max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.session-time {
+  font-family: var(--sm-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--sm-gold);
+}
+
+.session-stop {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--sm-fg-3);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.session-stop:hover { color: var(--sm-fg); }
+
+/* ---------- 详情 ---------- */
+
+.detail {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  width: 420px;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--sm-line);
+  background: var(--sm-bg);
+  overflow: hidden;
+  animation: sm-slide-in 0.22s var(--sm-ease-enter);
+}
+
+@keyframes sm-slide-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.detail-hero {
+  position: relative;
+  flex: none;
+  height: 150px;
+  overflow: hidden;
+  background: var(--sm-surface-3);
+}
+
+.detail-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.08);
+  filter: blur(1px) brightness(0.5);
+}
+
+.detail-hero-blank {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(140deg, var(--sm-surface-2), var(--sm-bg));
+}
+
+.detail-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 16px 20px;
+  margin-top: -40px;
+  position: relative;
+}
+
+.detail-head { display: flex; align-items: flex-start; gap: 12px; }
+
+.cover.detail-cover {
+  flex: none;
+  width: 124px;
+  aspect-ratio: 460 / 215;
+  border-radius: 6px;
+  border: 1px solid var(--sm-line);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+.detail-title { flex: 1; min-width: 0; padding-top: 44px; }
+
+.detail-title h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--sm-fg);
+}
+
+.detail-line {
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: var(--sm-fg-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 1px 7px;
+  border: 1px solid var(--sm-line);
+  border-radius: 3px;
+  font-size: 12px;
+  color: var(--sm-fg-2);
+}
+.detail-score span { font-size: 9px; color: var(--sm-fg-3); }
+.detail-score.good { border-color: #3f7a4a; color: #7cc48a; }
+.detail-score.bad { border-color: #7a3f3f; color: #c47c7c; }
+
+.detail-close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 6px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--sm-r-control);
+  background: transparent;
+  color: var(--sm-fg-3);
+  cursor: pointer;
+}
+.detail-close:hover { background: var(--sm-hover-3); color: var(--sm-fg); }
+
+.detail-desc {
+  margin: 14px 0 0;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--sm-fg-2);
+}
+.detail-desc.muted { color: var(--sm-fg-3); font-style: italic; }
+
+.detail-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: 16px 0 0;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-panel);
+  overflow: hidden;
+  background: var(--sm-line);
+}
+
+.detail-stats > div { padding: 9px 11px; background: var(--sm-bg-raised); }
+.detail-stats dt { font-size: 9.5px; letter-spacing: 0.06em; color: var(--sm-fg-3); }
+.detail-stats dd { margin: 2px 0 0; font-size: 12.5px; color: var(--sm-fg); }
+
+.detail-actions { margin-top: 16px; }
+
+.btn.block { width: 100%; justify-content: center; }
+.btn.primary.block { height: 32px; font-size: 12.5px; }
+.btn.primary.live { color: var(--sm-gold); border-color: var(--sm-gold-line); background: var(--sm-gold-ghost); }
+.btn.ghost.danger:hover { color: var(--sm-danger); }
+
+.detail-minor { display: flex; gap: 6px; margin-top: 8px; }
+.detail-minor .btn { flex: 1; justify-content: center; }
+
+/* ---------- 主题选择 ---------- */
+
+.theme-pop {
+  position: absolute;
+  top: 44px;
+  right: 12px;
+  z-index: 60;
+  width: 250px;
+  padding: 6px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-panel);
+  background: var(--sm-bg-raised);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+}
+
+.theme-pop-label {
+  padding: 4px 8px 6px;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sm-fg-3);
+}
+
+.theme-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--sm-r-control);
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  color: var(--sm-fg-2);
+}
+.theme-item:hover { background: var(--sm-hover-2); }
+.theme-item.on {
+  background: var(--sm-surface-2);
+  color: var(--sm-fg);
+  box-shadow: inset 2px 0 0 var(--sm-gold);
+}
+
+.theme-name { font-size: 12px; }
+.theme-hint { grid-column: 1; font-size: 10px; color: var(--sm-fg-3); }
+.theme-tag {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  padding: 0 5px;
+  border: 1px solid var(--sm-line);
+  border-radius: 2px;
+  font-size: 9px;
+  color: var(--sm-fg-3);
+}
+
+/* ---------- 游戏 LOGO ---------- */
+
+.game-logo {
+  display: block;
+  max-width: min(46cqw, 520px);
+  height: auto;
+  object-fit: contain;
+  object-position: left bottom;
+}
+
+.game-logo.text {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ============================================================
+   2. 主题
+   ============================================================ */
+
+/* ---------- Steam：深蓝灰 ---------- */
+
+html[data-theme="steam"] {
+  --sm-bg: #171a21;
+  --sm-bg-raised: #1b2838;
+  --sm-surface-2: #223a54;
+  --sm-surface-3: #2a475e;
+  --sm-line: #2a3f5a;
+  --sm-line-strong: #3d6488;
+  --sm-hover-2: rgba(102, 192, 244, 0.08);
+  --sm-hover-3: rgba(102, 192, 244, 0.14);
+  --sm-fg: #e6edf3;
+  --sm-fg-2: #b8c6d4;
+  --sm-fg-3: #7a8b9c;
+  --sm-gold: #66c0f4;
+  --sm-gold-line: rgba(102, 192, 244, 0.42);
+  --sm-gold-ghost: rgba(102, 192, 244, 0.1);
+}
+
+html[data-theme="steam"] .topbar { background: #171a21; }
+html[data-theme="steam"] .sidebar { background: #1b2838; }
+
+/* 顶部状态条：真机常年挂着下载/好友状态，这里显示扫描与资料进度 */
+.steam-statusbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 12px;
+  background: #1b3b4f;
+  border-bottom: 1px solid #2a3f5a;
+  font-size: 10.5px;
+  color: #a9bccc;
+}
+
+.ss-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #66c0f4;
+  flex: none;
+}
+.ss-pip.busy { animation: sm-pulse 1.2s ease-in-out infinite; }
+
+.ss-text { color: #cfe3f2; }
+.ss-right { color: #7a8b9c; }
+
+/* 胶囊封面：Steam 的库是横条，不是 16:9 大图 */
+html[data-theme="steam"] .cover { aspect-ratio: 460 / 215; }
+
+/* 顶部横幅：Steam 的记忆点一半在这条大图和绿色按钮上 */
+.steam-hero {
+  position: relative;
+  flex: none;
+  margin: 0;
+  background-color: #0e1621;
+  background-size: cover;
+  background-position: center 35%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.steam-hero-inner { position: relative; }
+
+.steam-hero-name {
+  font-weight: 500;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+
+.steam-hero-sub {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #a9bccc;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+
+.steam-hero-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+
+.steam-play {
+  height: 30px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #75b022, #588a1b);
+  color: #eaf7dd;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.steam-play:hover { background: linear-gradient(90deg, #8ac926, #6aa021); }
+
+.steam-more {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.32);
+  color: #d6e2ec;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.steam-more:hover { background: rgba(0, 0, 0, 0.5); color: #fff; }
+
+/* ---------- Switch 2：浅色红标 ---------- */
+
+html[data-theme="switch"] {
+  --sm-bg: #ebedf0;
+  --sm-bg-raised: #f7f8fa;
+  --sm-surface-2: #dfe3e8;
+  --sm-surface-3: #cdd3da;
+  --sm-line: #d3d8de;
+  --sm-line-strong: #b6bec8;
+  --sm-hover-2: rgba(0, 0, 0, 0.05);
+  --sm-hover-3: rgba(0, 0, 0, 0.08);
+  --sm-fg: #1c1e21;
+  --sm-fg-2: #4a4f56;
+  --sm-fg-3: #7d848d;
+  --sm-gold: #d5323f;
+  --sm-gold-line: rgba(213, 50, 63, 0.4);
+  --sm-gold-ghost: rgba(213, 50, 63, 0.08);
+  --sm-window-border: transparent;
+}
+
+/* 顶部五个圆图标：主机系统里这行是固定的，少了它整屏只是一排方块 */
+.sw-icons { display: flex; align-items: center; gap: 10px; flex: none; }
+
+.sw-ic {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #dfe3e8;
+  color: #4a4f56;
+}
+.sw-ic svg { width: 55%; height: 55%; }
+
+/* 底部三段状态栏：头像 / 累计 / 时间与信号 */
+.sw-foot { justify-content: space-between; }
+
+.sw-user { display: flex; align-items: center; gap: 7px; color: var(--sm-fg-2); }
+
+.sw-avatar {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3c34a, #c98f1e);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.sw-mid { color: var(--sm-fg-3); }
+
+.sw-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sm-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
+.sw-bars i { width: 2px; border-radius: 1px; background: var(--sm-fg-3); }
+.sw-bars i:nth-child(1) { height: 4px; }
+.sw-bars i:nth-child(2) { height: 7px; }
+.sw-bars i:nth-child(3) { height: 10px; }
+
+/* ---------- PS5：全黑 + 游戏主色背景 ---------- */
+
+html[data-theme="ps5"] {
+  --sm-bg: #05070d;
+  --sm-bg-raised: #0c111b;
+  --sm-surface-2: #161d2b;
+  --sm-surface-3: #1e2636;
+  --sm-line: #1b2434;
+  --sm-line-strong: #2f3d55;
+  --sm-hover-2: rgba(255, 255, 255, 0.05);
+  --sm-hover-3: rgba(255, 255, 255, 0.09);
+  --sm-fg: #f2f5fa;
+  --sm-fg-2: #b6bfd0;
+  --sm-fg-3: #6c7789;
+  --sm-gold: #8ab4ff;
+  --sm-gold-line: rgba(138, 180, 255, 0.45);
+  --sm-gold-ghost: rgba(138, 180, 255, 0.1);
+  --sm-window-border: transparent;
+}
+
+html[data-theme="ps5"] .app {
+  background:
+    radial-gradient(1200px 600px at 70% -10%, rgba(58, 96, 168, 0.22), transparent 60%),
+    radial-gradient(900px 500px at 10% 110%, rgba(28, 52, 96, 0.28), transparent 65%),
+    #05070d;
+}
+
+html[data-theme="ps5"] .console-top,
+html[data-theme="ps5"] .console-foot,
+html[data-theme="switch"] .console-top,
+html[data-theme="switch"] .console-foot {
+  background: rgba(0, 0, 0, 0.16);
+  -webkit-backdrop-filter: blur(16px) saturate(1.1);
+  backdrop-filter: blur(16px) saturate(1.1);
+}
+
+html[data-theme="switch"] .console-top,
+html[data-theme="switch"] .console-foot {
+  background: rgba(247, 248, 250, 0.82);
+  border-color: #d3d8de;
+}
+
+/* 背景层：拿选中游戏的封面铺底、模糊、压暗。
+   这是 PS5 最核心的一眼印象——背景跟着你选的东西变 */
+html[data-theme="ps5"] .console-stage {
+  position: relative;
+  isolation: isolate;
+  padding: 0;
+}
+
+html[data-theme="ps5"] .console-stage::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  z-index: -1;
+  background-image: var(--ps-bg, none);
+  background-size: cover;
+  background-position: center;
+  filter: blur(64px) saturate(1.5) brightness(0.32);
+  opacity: 0.9;
+  transition: background-image 0.45s ease;
+}
+
+html[data-theme="ps5"] .ps-foot {
+  height: auto;
+  border-top: 0;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.55));
+}
+
+.ps-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.ps-name {
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 40cqw;
+}
+
+.ps-sub { color: #8f9bb0; }
+
+.ps-logo {
+  max-height: clamp(28px, 3cqw, 62px);
+  max-width: 34cqw;
+  filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.6));
+}
+
+.ps-play {
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: #f2f5fa;
+  color: #0a0e16;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ps-play:hover { background: #fff; }
+.ps-play:disabled { opacity: 0.35; cursor: default; }
+
+.ps-more {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: transparent;
+  color: #cfd8e6;
+  cursor: pointer;
+}
+.ps-more:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.ps-more:disabled { opacity: 0.35; cursor: default; }
+
+.ps-hint { color: #5d6779; }
+
+/* ============================================================
+   3. 主机公共结构（全屏）
+   ============================================================ */
+
+.console-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--sm-line);
+  white-space: nowrap;
+}
+
+.console-cats { display: flex; gap: 4px; overflow: hidden; flex: 0 1 auto; min-width: 0; }
+
+.console-cats .cat {
+  width: auto;
+  border-radius: 999px;
+  color: var(--sm-fg-3);
+  flex: none;
+  white-space: nowrap;
+}
+
+.console-cats .cat.on {
+  color: var(--sm-fg);
+  background: var(--sm-surface-2);
+  box-shadow: none;
+}
+
+.console-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  padding: 0 5vw;
+  overflow: hidden;
+  position: relative;
+}
+
+.row-track {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.row-track::-webkit-scrollbar { height: 0; }
+
+.row-track .tile {
+  flex: 0 0 auto;
+  scroll-snap-align: center;
+  border-color: transparent;
+  background: transparent;
+}
+
+.row-track .tile:hover { transform: scale(1.06); }
+.row-track .tile.on { transform: scale(1.14); border-color: transparent; box-shadow: none; }
+
+.console-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid var(--sm-line);
+  font-size: 11px;
+  color: var(--sm-fg-3);
+}
+
+/* ============================================================
+   4. 尺寸
+   ------------------------------------------------------------
+   两层约束：
+   · 形状 —— 主机界面按 16:9 设计，所以装进一个 16:9 的屏（信箱模式）
+   · 大小 —— 图形用容器百分比（比例不散），文字用 clamp 保底（不糊）
+   改尺寸只改这一节。
+   ============================================================ */
+
+html[data-theme="ps5"] #root,
+html[data-theme="switch"] #root {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: #000;
+}
+
+html[data-theme="ps5"] .app,
+html[data-theme="switch"] .app {
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  container-type: inline-size;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 24px 70px rgba(0, 0, 0, 0.65);
+}
+
+/* ---------- 卡片尺寸与间距 ---------- */
+
+html[data-theme="ps5"] .row-track { gap: clamp(18px, 1.7cqw, 34px); }
+html[data-theme="ps5"] .row-track .tile { width: clamp(240px, 20.5cqw, 400px); }
+
+html[data-theme="switch"] .row-track { gap: clamp(14px, 1.25cqw, 26px); }
+html[data-theme="switch"] .row-track .tile { width: clamp(140px, 11.6cqw, 224px); }
+
+/* 首尾占位：让第一个卡也能真正居中，
+   否则一进来焦点贴在左边，主机界面的「聚光灯」感立刻消失 */
+html[data-theme="ps5"] .row-track::before,
+html[data-theme="ps5"] .row-track::after {
+  content: "";
+  flex: 0 0 calc(50% - clamp(240px, 20.5cqw, 400px) / 2 - clamp(18px, 1.7cqw, 34px) / 2);
+}
+html[data-theme="ps5"] .row-track::before { margin-right: clamp(-34px, -1.7cqw, -18px); }
+
+html[data-theme="switch"] .row-track::before,
+html[data-theme="switch"] .row-track::after {
+  content: "";
+  flex: 0 0 calc(50% - clamp(140px, 11.6cqw, 224px) / 2 - clamp(14px, 1.25cqw, 26px) / 2);
+}
+html[data-theme="switch"] .row-track::before { margin-right: clamp(-26px, -1.25cqw, -14px); }
+
+/* ---------- PS5 焦点：靠明暗做，不靠放大 ---------- */
+
+html[data-theme="ps5"] .console-stage {
+  padding: 0;
+  scroll-padding-inline: 50%;
+}
+
+html[data-theme="ps5"] .row-track {
+  justify-content: flex-start;
+  padding-block: 2cqw;
+  scroll-padding-inline: 50%;
+}
+
+html[data-theme="ps5"] .row-track .tile { opacity: 0.62; filter: saturate(0.7); }
+html[data-theme="ps5"] .row-track .tile:hover { opacity: 0.85; }
+html[data-theme="ps5"] .row-track .tile.on {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.62);
+}
+
+html[data-theme="ps5"] .row-track .tile-info { display: none; }
+html[data-theme="ps5"] .row-track .cover { border-radius: 3px; }
+
+/* ---------- Switch 2 焦点：白圈 + 放大 + 名字 ---------- */
+
+html[data-theme="switch"] .console-stage { padding: 0; }
+
+html[data-theme="switch"] .row-track {
+  justify-content: flex-start;
+  scroll-padding-inline: 50%;
+}
+
+html[data-theme="switch"] .row-track .tile {
+  border-radius: clamp(9px, 1cqw, 20px);
+  transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.22s ease;
+}
+
+html[data-theme="switch"] .row-track .cover { border-radius: clamp(9px, 1cqw, 20px); }
+
+html[data-theme="switch"] .row-track .tile.on {
+  transform: scale(1.12);
+  border-radius: clamp(10px, 1.1cqw, 22px);
+  box-shadow:
+    0 0 0 clamp(2px, 0.18cqw, 4px) #fff,
+    0 14px 34px rgba(0, 0, 0, 0.2);
+}
+
+html[data-theme="switch"] .row-track .tile-info {
+  display: block;
+  padding: clamp(6px, 0.7cqw, 14px) 0 0;
+  text-align: center;
+}
+html[data-theme="switch"] .row-track .tile-name {
+  font-size: clamp(10px, 0.64cqw, 13px);
+  color: var(--sm-fg-2);
+}
+html[data-theme="switch"] .row-track .tile.on .tile-name { color: var(--sm-fg); }
+html[data-theme="switch"] .row-track .tile-sub { display: none; }
+
+/* ---------- 顶栏与底栏 ---------- */
+
+html[data-theme="ps5"] .console-top { height: clamp(44px, 3.6cqw, 72px); padding: 0 clamp(16px, 1.4cqw, 28px); }
+html[data-theme="switch"] .console-top { height: clamp(42px, 3.4cqw, 66px); padding: 0 clamp(12px, 1.2cqw, 24px); }
+
+html[data-theme="ps5"] .console-cats .cat {
+  font-size: clamp(11px, 0.64cqw, 14px);
+  height: clamp(22px, 1.5cqw, 30px);
+  padding: 0 clamp(8px, 0.7cqw, 14px);
+}
+html[data-theme="switch"] .console-cats .cat {
+  font-size: clamp(11px, 0.62cqw, 14px);
+  height: clamp(22px, 1.5cqw, 30px);
+  padding: 0 clamp(8px, 0.7cqw, 14px);
+}
+
+html[data-theme="ps5"] .ps-foot { height: clamp(64px, 6.2cqw, 124px); padding: 0 clamp(18px, 1.6cqw, 32px); }
+html[data-theme="switch"] .sw-foot { height: clamp(50px, 4.2cqw, 84px); padding: 0 clamp(14px, 1.4cqw, 28px); }
+
+html[data-theme="switch"] .sw-ic { width: clamp(24px, 1.9cqw, 36px); height: clamp(24px, 1.9cqw, 36px); }
+html[data-theme="switch"] .sw-avatar { width: clamp(18px, 1.2cqw, 26px); height: clamp(18px, 1.2cqw, 26px); }
+
+html[data-theme="switch"] .sw-user,
+html[data-theme="switch"] .sw-mid,
+html[data-theme="switch"] .sw-right { font-size: clamp(9.5px, 0.58cqw, 13px); }
+
+/* ---------- PS5 文字 ---------- */
+
+html[data-theme="ps5"] .ps-name { font-size: clamp(17px, 1.8cqw, 34px); }
+html[data-theme="ps5"] .ps-sub { font-size: clamp(10px, 0.62cqw, 13px); }
+html[data-theme="ps5"] .ps-hint { font-size: clamp(9px, 0.58cqw, 12px); }
+html[data-theme="ps5"] .brand { font-size: clamp(10px, 0.58cqw, 12px); }
+
+html[data-theme="ps5"] .ps-play {
+  height: clamp(30px, 2.4cqw, 46px);
+  padding: 0 clamp(18px, 1.9cqw, 38px);
+  font-size: clamp(12px, 0.72cqw, 15px);
+}
+html[data-theme="ps5"] .ps-more {
+  width: clamp(30px, 2.4cqw, 46px);
+  height: clamp(30px, 2.4cqw, 46px);
+}
+
+/* ---------- Steam：横幅与胶囊网格 ---------- */
+
+html[data-theme="steam"] .steam-hero { height: clamp(150px, 15.6cqw, 300px); }
+html[data-theme="steam"] .steam-hero-inner {
+  padding: 0 clamp(16px, 1.5cqw, 30px) clamp(14px, 1.1cqw, 22px);
+}
+html[data-theme="steam"] .steam-hero-name { font-size: clamp(18px, 1.15cqw, 26px); }
+
+html[data-theme="steam"] .grid {
+  grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 11.5cqw, 221px), 1fr));
+  gap: clamp(6px, 0.42cqw, 10px);
+}
+
+/* 窗口主题不必跟着 cqw 缩：窄窗口回到固定栅格更好读 */
+@media (max-width: 1100px) {
+  html[data-theme="steam"] .grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 8px;
+  }
+  html[data-theme="steam"] .steam-hero { height: 200px; }
+  html[data-theme="steam"] .steam-hero-name { font-size: 20px; }
+  html[data-theme="steam"] .steam-hero-inner { padding: 0 20px 16px; }
+  html[data-theme="ps5"] .row-track .tile { width: 260px; }
+  html[data-theme="switch"] .row-track .tile { width: 140px; }
+}
+
+/* 详情在主机主题里是全屏层，不是右侧抽屉 */
+html[data-theme="ps5"] .detail,
+html[data-theme="switch"] .detail {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  border-left: 0;
+  background: rgba(5, 7, 13, 0.86);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  backdrop-filter: blur(20px) saturate(1.2);
+}
+html[data-theme="switch"] .detail { background: rgba(240, 242, 245, 0.92); }
+
+html[data-theme="ps5"] .detail-hero,
+html[data-theme="switch"] .detail-hero { height: 38cqw; max-height: 46vh; }
+
+html[data-theme="ps5"] .detail-body,
+html[data-theme="switch"] .detail-body {
+  max-width: 720px;
+  margin: -64px auto 0;
+  padding: 0 24px 40px;
+  width: 100%;
+}
+
+html[data-theme="ps5"] .detail-head,
+html[data-theme="switch"] .detail-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+html[data-theme="ps5"] .detail-title,
+html[data-theme="switch"] .detail-title { padding-top: 0; }
+html[data-theme="ps5"] .detail-title h2,
+html[data-theme="switch"] .detail-title h2 { font-size: clamp(20px, 1.6cqw, 30px); }
+
+html[data-theme="ps5"] .cover.detail-cover,
+html[data-theme="switch"] .cover.detail-cover { width: clamp(160px, 14cqw, 240px); border-radius: 8px; }
+
+html[data-theme="ps5"] .detail-hero img { filter: blur(2px) brightness(0.36); }
+html[data-theme="switch"] .detail-hero img { filter: blur(2px) brightness(0.75); }
+
+html[data-theme="ps5"] .detail-close,
+html[data-theme="switch"] .detail-close {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  background: rgba(0, 0, 0, 0.32);
+}
+html[data-theme="switch"] .detail-close { background: rgba(0, 0, 0, 0.06); }
+
+html[data-theme="ps5"] .btn.primary.block,
+html[data-theme="switch"] .btn.primary.block {
+  height: 38px;
+  font-size: 13px;
+  max-width: 360px;
+}
