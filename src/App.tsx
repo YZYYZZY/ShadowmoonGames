@@ -3,106 +3,45 @@ import { invoke } from "@tauri-apps/api/core";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useI18n, PreferenceControls } from "./lib/i18n";
 import { isShell } from "./lib/format";
-
-interface Game {
-  id: string;
-  name: string;
-  source: string;
-  path: string;
-  cover: string;
-  size: number;
-  lastPlayed: number;
-  appid: string;
-  exe: string;
-}
-
-interface DetectInfo {
-  steamRoot: string;
-  steamLibraries: number;
-  epic: boolean;
-}
+import { useLibrary, type Game } from "./games/useLibrary";
+import { Tile } from "./games/Tile";
+import { Detail } from "./games/Detail";
+import { buildCategories, matchCategory, sortGames, SORT_LABEL, type SortKey } from "./games/categories";
+import { THEMES, applyTheme, loadTheme, saveTheme, themeMeta, type ThemeId } from "./games/theme";
 
 const isTauri = isShell();
 
-/** 刮削回来的资料（走自家 Pages Functions 中转，不直连 Steam） */
-const SCRAPE_URL = "https://shadowmoon-web.pages.dev/api/games/scrape";
-
-interface ScrapeInfo {
-  ok: boolean;
-  name: string;
-  shortDescription: string;
-  developers: string[];
-  publishers: string[];
-  genres: string[];
-  releaseDate: string;
-  metacritic: number | null;
-  isFree: boolean;
-}
-
-/** 浏览器预览用的假数据 */
-const DEMO: Game[] = [
-  { id: "steam:570", name: "Dota 2", source: "steam", path: "", cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/570/header.jpg", size: 42e9, lastPlayed: Date.now() - 3600_000, appid: "570", exe: "" },
-  { id: "steam:730", name: "Counter-Strike 2", source: "steam", path: "", cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/730/header.jpg", size: 28e9, lastPlayed: Date.now() - 86400_000, appid: "730", exe: "" },
-  { id: "steam:1091500", name: "Cyberpunk 2077", source: "steam", path: "", cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/header.jpg", size: 72e9, lastPlayed: Date.now() - 5 * 86400_000, appid: "1091500", exe: "" },
-  { id: "steam:271590", name: "Grand Theft Auto V", source: "steam", path: "", cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/271590/header.jpg", size: 105e9, lastPlayed: 0, appid: "271590", exe: "" },
-  { id: "steam:413150", name: "Stardew Valley", source: "steam", path: "", cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/413150/header.jpg", size: 1.2e9, lastPlayed: Date.now() - 12 * 86400_000, appid: "413150", exe: "" },
-  { id: "steam:1174180", name: "Red Dead Redemption 2", source: "steam", path: "", cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/1174180/header.jpg", size: 120e9, lastPlayed: 0, appid: "1174180", exe: "" },
-  { id: "epic:Sugar", name: "Fortnite", source: "epic", path: "", cover: "", size: 0, lastPlayed: 0, appid: "Sugar", exe: "" },
-  { id: "steam:292030", name: "The Witcher 3", source: "steam", path: "", cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/292030/header.jpg", size: 50e9, lastPlayed: 0, appid: "292030", exe: "" },
-];
-
 const SRC_LABEL: Record<string, string> = { steam: "Steam", epic: "Epic", manual: "手动" };
 
-function humanSize(bytes: number): string {
-  if (!bytes) return "";
-  const gb = bytes / 1024 / 1024 / 1024;
-  return gb >= 1 ? `${gb.toFixed(gb >= 10 ? 0 : 1)} GB` : `${(bytes / 1024 / 1024).toFixed(0)} MB`;
-}
-
-function ago(ts: number, t: (k: string, v?: Record<string, string | number>) => string): string {
-  if (!ts) return t("从未");
-  const mins = Math.floor((Date.now() - ts) / 60000);
-  if (mins < 1) return t("刚刚");
-  if (mins < 60) return t("{n} 分钟前", { n: mins });
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return t("{n} 小时前", { n: hrs });
-  return t("{n} 天前", { n: Math.floor(hrs / 24) });
-}
-
-/** 封面加载失败时用首字母，比一个灰色方块有辨识度 */
-function Cover({ game }: { game: Game }) {
-  const [failed, setFailed] = useState(false);
-  const letter = game.name.replace(/[^A-Za-z0-9\u4e00-\u9fa5]/g, "").charAt(0) || "?";
-
-  if (!game.cover || failed) {
-    return (
-      <div className="cover fallback">
-        <span>{letter.toUpperCase()}</span>
-      </div>
-    );
-  }
-  return (
-    <div className="cover">
-      <img src={game.cover} alt="" loading="lazy" onError={() => setFailed(true)} />
-    </div>
-  );
+function clock(secs: number): string {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
 export default function App() {
   const { t, td } = useI18n();
-  const [games, setGames] = useState<Game[]>([]);
-  const [loading, setLoading] = useState(false);
+  const lib = useLibrary();
+
+  const [theme, setTheme] = useState<ThemeId>(loadTheme);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [view, setView] = useState<"library" | "wall">("library");
+  const [cat, setCat] = useState("all");
+  const [sort, setSort] = useState<SortKey>("recent");
   const [query, setQuery] = useState("");
-  const [sourceFilter, setSourceFilter] = useState("");
-  const [selected, setSelected] = useState<string>("");
-  const [info, setInfo] = useState<DetectInfo | null>(null);
+  const [selected, setSelected] = useState("");
+  const [detailOpen, setDetailOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [newExe, setNewExe] = useState("");
   const [toast, setToast] = useState<{ msg: string; bad?: boolean } | null>(null);
-  const [scraped, setScraped] = useState<Record<string, ScrapeInfo>>({});
-  const [scraping, setScraping] = useState(false);
+  const [tick, setTick] = useState(Date.now());
   const toastTimer = useRef<number | null>(null);
+
+  const meta = themeMeta(theme);
+  const sourceLabel = useCallback((s: string) => td(SRC_LABEL[s] ?? s), [td]);
 
   const notify = useCallback((msg: string, bad = false) => {
     setToast({ msg, bad });
@@ -110,52 +49,109 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 2600);
   }, []);
 
-  const scan = useCallback(async () => {
-    setLoading(true);
-    try {
-      if (!isTauri) {
-        setGames(DEMO);
-        setInfo({ steamRoot: "C:\\Program Files (x86)\\Steam", steamLibraries: 2, epic: true });
-        return;
-      }
-      const list = await invoke<Game[]>("scan_games");
-      setGames(list);
-      setInfo(await invoke<DetectInfo>("detect_info"));
-    } catch (e) {
-      notify(String(e), true);
-    } finally {
-      setLoading(false);
-    }
-  }, [notify]);
+  /* ---------------- 主题与全屏 ---------------- */
 
   useEffect(() => {
-    void scan();
-  }, [scan]);
+    applyTheme(theme);
+    saveTheme(theme);
+  }, [theme]);
+
+  useEffect(() => {
+    if (!isTauri) return;
+    // 主机风格主题默认全屏，退出全屏时要能回到可拖动的窗口
+    void invoke("win_set_fullscreen", { on: meta.fullscreen }).catch(() => {});
+  }, [meta.fullscreen]);
+
+  // Esc 退出全屏：全屏时没有窗口按钮，必须留一条退路
+  useEffect(() => {
+    if (!meta.fullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (isTauri) void invoke("win_set_fullscreen", { on: false }).catch(() => {});
+        setTheme("default");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [meta.fullscreen]);
+
+  // 运行计时的显示需要每秒动一下
+  useEffect(() => {
+    if (!lib.session) return;
+    const id = window.setInterval(() => setTick(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [lib.session]);
+
+  /* ---------------- 分类 ---------------- */
+
+  const catCtx = useMemo(
+    () => ({
+      genresOf: (g: Game) => lib.scraped[g.appid]?.genres ?? [],
+      lastPlayedOf: lib.lastPlayedOf,
+      totalSeconds: lib.totalSeconds,
+      sourceLabel: SRC_LABEL,
+    }),
+    [lib.scraped, lib.lastPlayedOf, lib.totalSeconds]
+  );
+
+  const groups = useMemo(() => buildCategories(lib.games, catCtx), [lib.games, catCtx]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return games.filter(
-      (g) =>
-        (!sourceFilter || g.source === sourceFilter) &&
-        (!q || g.name.toLowerCase().includes(q))
-    );
-  }, [games, query, sourceFilter]);
+    const list = lib.games.filter((g) => matchCategory(g, cat, catCtx) && (!q || g.name.toLowerCase().includes(q)));
+    return sortGames(list, sort, catCtx);
+  }, [lib.games, cat, catCtx, query, sort]);
 
-  const counts = useMemo(() => {
-    const c: Record<string, number> = { "": games.length };
-    for (const g of games) c[g.source] = (c[g.source] ?? 0) + 1;
-    return c;
-  }, [games]);
+  /* ---------------- 主机风格的焦点 ---------------- */
+
+  // 横排布局一进来就该有焦点，否则画面空着，不知道「选中」是什么样子
+  useEffect(() => {
+    if (meta.layout !== "row") return;
+    if (selected && filtered.some((g) => g.id === selected)) return;
+    if (filtered[0]) setSelected(filtered[0].id);
+  }, [meta.layout, filtered, selected]);
+
+  useEffect(() => {
+    if (meta.layout !== "row") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      const idx = filtered.findIndex((g) => g.id === selected);
+      const next = e.key === "ArrowRight" ? Math.min(filtered.length - 1, idx + 1) : Math.max(0, idx - 1);
+      if (filtered[next]) setSelected(filtered[next].id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [meta.layout, filtered, selected]);
+
+  /* ---------------- 操作 ---------------- */
 
   const play = useCallback(
     async (g: Game) => {
       try {
         if (!isTauri) {
           notify(t("预览模式：这里会启动 {name}", { name: g.name }));
+          lib.startSession(g);
           return;
         }
         await invoke("launch_game", { id: g.id, source: g.source, appid: g.appid, exe: g.exe });
+        lib.startSession(g);
         notify(t("正在启动 {name}", { name: g.name }));
+      } catch (e) {
+        notify(String(e), true);
+      }
+    },
+    [lib, notify, t]
+  );
+
+  const openFolder = useCallback(
+    async (g: Game) => {
+      try {
+        if (!isTauri) {
+          notify(t("预览模式：这里会打开 {path}", { path: g.path || "—" }));
+          return;
+        }
+        await invoke("open_folder", { path: g.path });
       } catch (e) {
         notify(String(e), true);
       }
@@ -165,30 +161,27 @@ export default function App() {
 
   const addGame = useCallback(async () => {
     if (!newName.trim() || !newExe.trim()) return;
+    if (!isTauri) {
+      notify(t("预览模式下不能真的添加，装上应用后才行"));
+      return;
+    }
     try {
-      if (!isTauri) {
-        setGames((prev) => [
-          { id: `manual:${prev.length + 1}`, name: newName.trim(), source: "manual", path: "", cover: "", size: 0, lastPlayed: 0, appid: "", exe: newExe },
-          ...prev,
-        ]);
-      } else {
-        await invoke<Game[]>("add_manual_game", { name: newName.trim(), exe: newExe });
-        await scan();
-      }
+      await invoke("add_manual_game", { name: newName.trim(), exe: newExe });
+      await lib.scan();
       setAdding(false);
       setNewName("");
       setNewExe("");
     } catch (e) {
       notify(String(e), true);
     }
-  }, [newName, newExe, scan, notify]);
+  }, [newName, newExe, lib, notify, t]);
 
   const pickExe = useCallback(async () => {
     if (!isTauri) return;
     try {
       const picked = await openDialog({
         multiple: false,
-        filters: [{ name: "程序", extensions: ["exe"] }],
+        filters: [{ name: t("程序"), extensions: ["exe"] }],
       });
       if (typeof picked === "string") {
         setNewExe(picked);
@@ -203,161 +196,312 @@ export default function App() {
     async (g: Game) => {
       if (!window.confirm(t("把 {name} 从库里移除？（不会删游戏文件）", { name: g.name }))) return;
       try {
-        if (!isTauri) {
-          setGames((prev) => prev.filter((x) => x.id !== g.id));
-        } else {
-          await invoke<Game[]>("remove_manual_game", { id: g.id });
-          await scan();
+        if (isTauri) {
+          await invoke("remove_manual_game", { id: g.id });
+          await lib.scan();
         }
+        setDetailOpen(false);
         setSelected("");
       } catch (e) {
         notify(String(e), true);
       }
     },
-    [scan, notify, t]
+    [lib, notify, t]
   );
 
-  const selectedGame = games.find((g) => g.id === selected) ?? null;
+  const refetchScrape = useCallback(
+    async (g: Game) => {
+      if (g.source !== "steam" || !g.appid) return;
+      try {
+        await lib.scrape([g.appid]);
+      } catch (e) {
+        notify(String(e), true);
+      }
+    },
+    [lib, notify]
+  );
 
-  // 选中 Steam 游戏时拉一次资料。有缓存就不再请求——
-  // 游戏简介一年也不变，反复打 Steam 既慢又容易被限流。
+  /** 补齐全部资料：批量问，一次 20 个 */
+  const scrapeAll = useCallback(async () => {
+    const ids = lib.games.filter((g) => g.source === "steam" && g.appid && !lib.scraped[g.appid]).map((g) => g.appid);
+    if (!ids.length) {
+      notify(t("资料都是最新的"));
+      return;
+    }
+    try {
+      await lib.scrape(ids);
+      notify(t("补齐了 {n} 个游戏的资料", { n: ids.length }));
+    } catch (e) {
+      notify(String(e), true);
+    }
+  }, [lib, notify, t]);
+
+  const selectedGame = lib.games.find((g) => g.id === selected) ?? null;
+  const playingId = lib.session?.id ?? "";
+  const sessionSecs = lib.session ? Math.floor((tick - lib.session.startedAt) / 1000) : 0;
+
+  // 打开详情时才刮：只是悬停/浏览不该产生任何网络请求
+  const detailAppid = detailOpen && selectedGame?.source === "steam" ? selectedGame.appid : "";
   useEffect(() => {
-    if (!selectedGame || selectedGame.source !== "steam") return;
-    const id = selectedGame.appid;
-    if (!id || scraped[id]) return;
+    if (!detailAppid) return;
+    if (lib.scraped[detailAppid]) return;
+    void lib.scrape([detailAppid]).catch(() => {
+      /* 刮不到就算了，封面和名字本来就在本地 */
+    });
+  }, [detailAppid, lib.scraped, lib.scrape]);
 
-    let alive = true;
-    setScraping(true);
-    fetch(`${SCRAPE_URL}?appid=${encodeURIComponent(id)}`)
-      .then((r) => r.json())
-      .then((d: ScrapeInfo & { ok: boolean }) => {
-        if (!alive || !d.ok) return;
-        setScraped((prev) => ({ ...prev, [id]: d }));
-      })
-      .catch(() => {
-        /* 刮不到就算了，封面和名字本来就有 */
-      })
-      .finally(() => {
-        if (alive) setScraping(false);
-      });
+  /* ---------------- 渲染片段 ---------------- */
 
-    return () => {
-      alive = false;
-    };
-  }, [selectedGame, scraped]);
+  const categoryNav = (
+    <nav className="cats">
+      <button className={`cat${cat === "all" ? " on" : ""}`} onClick={() => setCat("all")}>
+        <span>{t("全部游戏")}</span>
+        <b>{lib.games.length}</b>
+      </button>
+      {groups.map((grp) => (
+        <div className="cat-group" key={grp.key}>
+          <div className="cat-label">{t(grp.label)}</div>
+          {grp.items.map((it) => (
+            <button
+              key={it.key}
+              className={`cat${cat === it.key ? " on" : ""}`}
+              onClick={() => setCat(it.key)}
+              title={it.label}
+            >
+              <span>{it.label}</span>
+              <b>{it.count}</b>
+            </button>
+          ))}
+        </div>
+      ))}
+      <div className="cat-group">
+        <div className="cat-label">{t("资料")}</div>
+        <button className="cat action" onClick={() => void scrapeAll()} disabled={lib.scraping}>
+          <span>{lib.scraping ? t("读取中…") : t("补齐全部资料")}</span>
+        </button>
+      </div>
+    </nav>
+  );
+
+  const tileList = (list: Game[]) =>
+    list.map((g) => (
+      <Tile
+        key={g.id}
+        game={g}
+        selected={selected === g.id}
+        playtime={lib.totalSeconds(g) >= 60 ? `${Math.round(lib.totalSeconds(g) / 3600 * 10) / 10} ${t("小时")}` : ""}
+        sourceLabel={sourceLabel(g.source)}
+        playing={playingId === g.id}
+        onSelect={() => {
+          setSelected(g.id);
+          setDetailOpen(true);
+        }}
+        onPlay={() => void play(g)}
+      />
+    ));
+
+  const themePicker = themeOpen && (
+    <div className="theme-pop" onMouseLeave={() => setThemeOpen(false)}>
+      <div className="theme-pop-label">{t("界面")}</div>
+      {THEMES.map((th) => (
+        <button
+          key={th.id}
+          className={`theme-item${theme === th.id ? " on" : ""}`}
+          onClick={() => {
+            setTheme(th.id);
+            setThemeOpen(false);
+          }}
+        >
+          <span className="theme-name">{t(th.name)}</span>
+          <span className="theme-hint">{t(th.hint)}</span>
+          {th.fullscreen && <span className="theme-tag">{t("全屏")}</span>}
+        </button>
+      ))}
+    </div>
+  );
+
+  const winControls = (
+    <div className="win-controls">
+      <button className="wc" aria-label={t("最小化")} onClick={() => isTauri && void invoke("win_minimize")}>
+        <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5h6" stroke="currentColor" strokeWidth="1.2" /></svg>
+      </button>
+      <button className="wc" aria-label={t("最大化")} onClick={() => isTauri && void invoke("win_toggle_maximize")}>
+        <svg width="10" height="10" viewBox="0 0 10 10"><rect x="2" y="2" width="6" height="6" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>
+      </button>
+      <button className="wc close" aria-label={t("关闭")} onClick={() => isTauri && void invoke("win_close")}>
+        <svg width="10" height="10" viewBox="0 0 10 10"><path d="m2 2 6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.2" /></svg>
+      </button>
+    </div>
+  );
+
+  const sessionBar = lib.session && (
+    <div className="session">
+      <span className="session-dot" />
+      <span className="session-name">{lib.session.name}</span>
+      <span className="session-time">{clock(sessionSecs)}</span>
+      <button className="session-stop" onClick={() => lib.stopSession()}>
+        {t("结束计时")}
+      </button>
+    </div>
+  );
+
+  // 详情层两个分支都要用：窗口模式是右侧抽屉，主机模式是全屏层（CSS 负责区分）
+  const detailPanel = selectedGame && detailOpen && (
+    <Detail
+      game={selectedGame}
+      info={lib.scraped[selectedGame.appid]}
+      scraping={lib.scraping}
+      seconds={lib.totalSeconds(selectedGame)}
+      lastPlayed={lib.lastPlayedOf(selectedGame)}
+      playing={playingId === selectedGame.id}
+      sourceLabel={sourceLabel(selectedGame.source)}
+      onClose={() => setDetailOpen(false)}
+      onPlay={() => void play(selectedGame)}
+      onScrape={() => void refetchScrape(selectedGame)}
+      onOpenFolder={() => void openFolder(selectedGame)}
+      onRemove={() => void removeManual(selectedGame)}
+    />
+  );
+
+  /* ---------------- 组装 ---------------- */
 
   return (
-    <div className="app">
-      <header className="topbar" data-tauri-drag-region>
-        <span className="brand">Shadowmoon <b>Games</b></span>
-        <span className="spacer" data-tauri-drag-region />
-        <button className="btn" onClick={() => void scan()} disabled={loading}>
-          {loading ? t("扫描中") : games.length ? t("重新扫描") : t("扫描")}
-        </button>
-        <button className="btn" onClick={() => setAdding(true)}>{t("添加")}</button>
-        <PreferenceControls />
-        <div className="win-controls">
-          <button className="wc" aria-label={t("最小化")} onClick={() => isTauri && void invoke("win_minimize")}>
-            <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5h6" stroke="currentColor" strokeWidth="1.2" /></svg>
-          </button>
-          <button className="wc" aria-label={t("最大化")} onClick={() => isTauri && void invoke("win_toggle_maximize")}>
-            <svg width="10" height="10" viewBox="0 0 10 10"><rect x="2" y="2" width="6" height="6" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>
-          </button>
-          <button className="wc close" aria-label={t("关闭")} onClick={() => isTauri && void invoke("win_close")}>
-            <svg width="10" height="10" viewBox="0 0 10 10"><path d="m2 2 6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.2" /></svg>
-          </button>
-        </div>
-      </header>
-
-      <div className="toolbar">
-        <div className="filters">
-          <button className={`chip${sourceFilter === "" ? " on" : ""}`} onClick={() => setSourceFilter("")}>
-            {t("全部")} <b>{counts[""] ?? 0}</b>
-          </button>
-          {["steam", "epic", "manual"].map((s) =>
-            counts[s] ? (
-              <button key={s} className={`chip${sourceFilter === s ? " on" : ""}`} onClick={() => setSourceFilter(s)}>
-                {SRC_LABEL[s]} <b>{counts[s]}</b>
+    <div className={`app theme-${theme} layout-${meta.layout} view-${view}`}>
+      {meta.fullscreen ? (
+        <>
+          {/* 主机风格：极简顶栏 + 横向内容 + 底部信息条 */}
+          <header className="console-top">
+            <span className="brand">Shadowmoon <b>Games</b></span>
+            <div className="console-cats">
+              <button className={`cat${cat === "all" ? " on" : ""}`} onClick={() => setCat("all")}>
+                {t("全部游戏")}
               </button>
-            ) : null
-          )}
-        </div>
-        <span className="spacer" />
-        <input
-          className="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("搜索")}
-          spellCheck={false}
-        />
-      </div>
+              {groups.slice(0, 2).map((grp) =>
+                grp.items.slice(0, 4).map((it) => (
+                  <button key={it.key} className={`cat${cat === it.key ? " on" : ""}`} onClick={() => setCat(it.key)}>
+                    {it.label}
+                  </button>
+                ))
+              )}
+            </div>
+            <span className="spacer" />
+            {sessionBar}
+            <button className="btn" onClick={() => setThemeOpen((v) => !v)}>{t("界面")}</button>
+            <button className="btn" onClick={() => void lib.scan()} disabled={lib.loading}>
+              {lib.loading ? t("扫描中") : t("重新扫描")}
+            </button>
+          </header>
+          {themePicker}
 
-      <div className="grid-wrap">
-        {filtered.length === 0 ? (
-          <div className="empty">
-            <p>{games.length ? t("没有匹配的游戏") : t("点扫描看看本机装了什么")}</p>
-            {info && games.length === 0 && (
-              <p className="hint-line">
-                {info.steamRoot
-                  ? `${t("检测到")} ${info.steamLibraries} ${t("个 Steam 库")}`
-                  : t("未检测到 Steam")}
-                {" · "}
-                {info.epic ? "Epic ✓" : t("未检测到 Epic")}
-              </p>
+          <div className="console-stage">
+            {filtered.length === 0 ? (
+              <div className="empty">
+                <p>{lib.games.length ? t("这里没有符合条件的游戏") : t("点扫描看看本机装了什么")}</p>
+              </div>
+            ) : (
+              <div className="row-track">{tileList(filtered)}</div>
             )}
           </div>
-        ) : (
-          <div className="grid">
-            {filtered.map((g) => (
-              <button
-                key={g.id}
-                className={`card${selected === g.id ? " on" : ""}`}
-                onClick={() => setSelected(g.id)}
-                onDoubleClick={() => void play(g)}
-                title={`${g.name}${g.path ? `\n${g.path}` : ""}`}
-              >
-                <Cover game={g} />
-                <div className="meta">
-                  <div className="nm">{g.name}</div>
-                  <div className="sub">
-                    <span className="src">{SRC_LABEL[g.source] ?? g.source}</span>
-                    {g.size > 0 && <span>{humanSize(g.size)}</span>}
-                    {g.lastPlayed > 0 && <span>{ago(g.lastPlayed, t)}</span>}
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
 
-      {selectedGame && (
-        <div className="dock">
-          <div className="dock-info">
-            <div className="dock-nm">{selectedGame.name}</div>
-            <div className="dock-sub">
-              {SRC_LABEL[selectedGame.source] ?? selectedGame.source}
-              {selectedGame.size > 0 && ` · ${humanSize(selectedGame.size)}`}
-              {selectedGame.lastPlayed > 0 && ` · ${t("最近游玩")} ${ago(selectedGame.lastPlayed, t)}`}
-              {(() => {
-                const info = scraped[selectedGame.appid];
-                if (!info) return scraping ? ` · ${t("读取资料中")}` : "";
-                const bits = [...(info.developers ?? []), ...(info.genres ?? [])].filter(Boolean);
-                return bits.length ? ` · ${bits.join(" / ")}` : "";
-              })()}
+          <footer className="console-foot">
+            <span className="foot-count">{filtered.length} / {lib.games.length}</span>
+            <span className="foot-hint">{t("← → 选择 · 双击启动")}{meta.fullscreen ? ` · ${t("Esc 退出全屏")}` : ""}</span>
+            {selectedGame && <span className="foot-name">{selectedGame.name}</span>}
+          </footer>
+
+          {detailPanel}
+        </>
+      ) : (
+        <>
+          {/* 窗口风格：顶栏 + 工具条 + 网格；steam 主题额外有左侧分类栏 */}
+          <header className="topbar" data-tauri-drag-region>
+            <span className="brand">Shadowmoon <b>Games</b></span>
+            {sessionBar}
+            <span className="spacer" data-tauri-drag-region />
+            <button className="btn" onClick={() => setThemeOpen((v) => !v)}>{t("界面")}</button>
+            <button className="btn" onClick={() => void lib.scan()} disabled={lib.loading}>
+              {lib.loading ? t("扫描中") : lib.games.length ? t("重新扫描") : t("扫描")}
+            </button>
+            <button className="btn" onClick={() => setAdding(true)}>{t("添加")}</button>
+            <PreferenceControls />
+            {winControls}
+          </header>
+          {themePicker}
+
+          <div className="body">
+            {theme === "steam" && <aside className="sidebar">{categoryNav}</aside>}
+
+            <div className="main">
+              <div className="toolbar">
+                <div className="filters view-switch">
+                  <button className={`chip${view === "library" ? " on" : ""}`} onClick={() => setView("library")}>
+                    {t("库")}
+                  </button>
+                  <button className={`chip${view === "wall" ? " on" : ""}`} onClick={() => setView("wall")}>
+                    {t("墙")}
+                  </button>
+                </div>
+                {theme !== "steam" && (
+                  <div className="filters cats-row">
+                    <button className={`chip${cat === "all" ? " on" : ""}`} onClick={() => setCat("all")}>
+                      {t("全部")} <b>{lib.games.length}</b>
+                    </button>
+                    {groups.map((grp) =>
+                      grp.items.map((it) => (
+                        <button
+                          key={it.key}
+                          className={`chip${cat === it.key ? " on" : ""}`}
+                          onClick={() => setCat(it.key)}
+                        >
+                          {it.label} <b>{it.count}</b>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+                <span className="spacer" />
+                <select
+                  className="sort"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as SortKey)}
+                  aria-label={t("排序")}
+                >
+                  {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
+                    <option key={k} value={k}>{t(SORT_LABEL[k])}</option>
+                  ))}
+                </select>
+                <input
+                  className="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t("搜索")}
+                  spellCheck={false}
+                />
+              </div>
+
+              <div className="grid-wrap">
+                {filtered.length === 0 ? (
+                  <div className="empty">
+                    <p>{lib.games.length ? t("没有匹配的游戏") : t("点扫描看看本机装了什么")}</p>
+                    {lib.info && lib.games.length === 0 && (
+                      <p className="hint-line">
+                        {lib.info.steamRoot
+                          ? `${t("检测到")} ${lib.info.steamLibraries} ${t("个 Steam 库")}`
+                          : t("未检测到 Steam")}
+                        {" · "}
+                        {lib.info.epic ? "Epic ✓" : t("未检测到 Epic")}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className={view === "wall" ? "wall" : "grid"}>{tileList(filtered)}</div>
+                )}
+              </div>
+
+              {detailPanel}
             </div>
-            {(() => {
-              const info = scraped[selectedGame.appid];
-              return info?.shortDescription ? (
-                <div className="dock-desc">{info.shortDescription}</div>
-              ) : null;
-            })()}
           </div>
-          <button className="btn primary" onClick={() => void play(selectedGame)}>{t("启动")}</button>
-          {selectedGame.source === "manual" && (
-            <button className="btn ghost" onClick={() => void removeManual(selectedGame)}>{t("移除")}</button>
-          )}
-        </div>
+        </>
       )}
 
       {adding && (

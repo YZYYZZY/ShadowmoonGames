@@ -21,10 +21,12 @@ body {
 
 .app {
   height: 100vh;
-  display: grid;
-  grid-template-rows: 40px 40px minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--sm-window-border);
   background: var(--sm-bg);
+  overflow: hidden;
+  position: relative;
 }
 
 /* ============ 顶栏 ============ */
@@ -347,3 +349,861 @@ body {
 }
 
 .toast.bad { color: var(--sm-danger); border-color: var(--sm-danger); }
+
+/* ============================================================
+   主体结构：侧栏 + 内容
+   ============================================================ */
+
+.body { flex: 1; display: flex; min-height: 0; }
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+}
+
+.sidebar {
+  flex: 0 0 208px;
+  width: 208px;
+  padding: 10px 8px 16px;
+  border-right: 1px solid var(--sm-line);
+  background: var(--sm-bg-raised);
+  overflow-y: auto;
+}
+
+.cats { display: flex; flex-direction: column; gap: 2px; }
+
+.cat-group { margin-top: 14px; }
+
+.cat-label {
+  padding: 0 8px 4px;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sm-fg-3);
+}
+
+.cat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--sm-r-control);
+  background: transparent;
+  color: var(--sm-fg-2);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--sm-dur-hover) var(--sm-ease);
+}
+
+.cat span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat b { flex: none; font-weight: 400; font-size: 10px; color: var(--sm-fg-3); }
+.cat:hover { background: var(--sm-hover-2); color: var(--sm-fg); }
+
+/* 选中态用一条内嵌金线，不用整块高亮：金只做「焦点在哪」 */
+.cat.on {
+  background: var(--sm-surface-2);
+  color: var(--sm-fg);
+  box-shadow: inset 2px 0 0 var(--sm-gold);
+}
+.cat.on b { color: var(--sm-gold); }
+
+.cat.action { color: var(--sm-fg-3); font-size: 11.5px; }
+.cat.action:hover { color: var(--sm-gold); }
+.cat:disabled { opacity: 0.5; cursor: default; }
+
+.sort {
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-control);
+  background: var(--sm-bg-raised);
+  color: var(--sm-fg-2);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.sort:focus { outline: none; border-color: var(--sm-gold-line); }
+
+/* ============================================================
+   卡片
+   ============================================================ */
+
+.tile {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-panel);
+  background: var(--sm-bg-raised);
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  transition: transform 0.18s var(--sm-ease-enter), border-color var(--sm-dur-hover) var(--sm-ease),
+    background var(--sm-dur-hover) var(--sm-ease), box-shadow var(--sm-dur-hover) var(--sm-ease);
+}
+
+.tile:hover {
+  border-color: var(--sm-line-strong);
+  background: var(--sm-surface-2);
+}
+
+.tile.on {
+  border-color: var(--sm-gold-line);
+  box-shadow: 0 0 0 1px var(--sm-gold-line);
+}
+
+.tile-art { position: relative; }
+.tile:hover .cover img { transform: scale(1.04); }
+
+.tile-live {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sm-gold);
+  box-shadow: 0 0 0 3px rgba(243, 195, 74, 0.16);
+  animation: sm-pulse 1.8s ease-in-out infinite;
+}
+
+.tile-info { padding: 8px 10px 9px; }
+
+.tile-name {
+  font-size: 12px;
+  color: var(--sm-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-sub {
+  display: flex;
+  gap: 7px;
+  margin-top: 3px;
+  font-size: 9.5px;
+  color: var(--sm-fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.tile-sub .src {
+  padding: 0 4px;
+  border: 1px solid var(--sm-line);
+  border-radius: 2px;
+  font-size: 9px;
+  line-height: 13px;
+}
+
+@keyframes sm-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* 游戏墙：只有海报，没有文字。信息密度优先于可读性 */
+.wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 6px;
+}
+
+.wall .tile { border-radius: 6px; border-color: transparent; background: transparent; }
+.wall .tile-info { display: none; }
+.wall .tile:hover { transform: translateY(-2px); border-color: var(--sm-gold-line); }
+.wall .tile.on { box-shadow: 0 0 0 2px var(--sm-gold); border-color: transparent; }
+.wall .cover { aspect-ratio: 460 / 215; }
+
+/* ============================================================
+   运行计时
+   ============================================================ */
+
+.session {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--sm-line);
+  border-radius: 999px;
+  background: var(--sm-surface-2);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.session-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--sm-gold);
+  animation: sm-pulse 1.8s ease-in-out infinite;
+}
+
+.session-name { color: var(--sm-fg-2); max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.session-time { font-family: var(--sm-font-mono); color: var(--sm-gold); letter-spacing: 0.02em; }
+
+.session-stop {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--sm-fg-3);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.session-stop:hover { color: var(--sm-fg); }
+
+/* ============================================================
+   详情面板
+   ============================================================ */
+
+.detail {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  width: 420px;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--sm-line);
+  background: var(--sm-bg);
+  overflow: hidden;
+  animation: sm-slide-in 0.22s var(--sm-ease-enter);
+}
+
+@keyframes sm-slide-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.detail-hero {
+  position: relative;
+  flex: none;
+  height: 150px;
+  overflow: hidden;
+  background: var(--sm-surface-3);
+}
+
+.detail-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.08);
+  filter: blur(1px) brightness(0.5);
+}
+
+.detail-hero-blank {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(140deg, var(--sm-surface-2), var(--sm-bg));
+}
+
+.detail-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 16px 20px;
+  margin-top: -40px;
+  position: relative;
+}
+
+.detail-head { display: flex; align-items: flex-start; gap: 12px; }
+
+.cover.detail-cover {
+  flex: none;
+  width: 124px;
+  aspect-ratio: 460 / 215;
+  border-radius: 6px;
+  border: 1px solid var(--sm-line);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+.detail-title { flex: 1; min-width: 0; padding-top: 44px; }
+.detail-title h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--sm-fg);
+}
+
+.detail-line {
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: var(--sm-fg-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 1px 7px;
+  border: 1px solid var(--sm-line);
+  border-radius: 3px;
+  font-size: 12px;
+  color: var(--sm-fg-2);
+}
+.detail-score span { font-size: 9px; color: var(--sm-fg-3); }
+.detail-score.good { border-color: #3f7a4a; color: #7cc48a; }
+.detail-score.bad { border-color: #7a3f3f; color: #c47c7c; }
+
+.detail-close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 6px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--sm-r-control);
+  background: transparent;
+  color: var(--sm-fg-3);
+  cursor: pointer;
+}
+.detail-close:hover { background: var(--sm-hover-3); color: var(--sm-fg); }
+
+.detail-desc {
+  margin: 14px 0 0;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--sm-fg-2);
+}
+.detail-desc.muted { color: var(--sm-fg-3); font-style: italic; }
+
+.detail-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: 16px 0 0;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-panel);
+  overflow: hidden;
+  background: var(--sm-line);
+}
+
+.detail-stats > div {
+  padding: 9px 11px;
+  background: var(--sm-bg-raised);
+}
+
+.detail-stats dt {
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: var(--sm-fg-3);
+}
+
+.detail-stats dd {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--sm-fg);
+}
+
+.detail-actions { margin-top: 16px; }
+
+.btn.block { width: 100%; justify-content: center; }
+.btn.primary.block { height: 32px; font-size: 12.5px; }
+.btn.primary.live { color: var(--sm-gold); border-color: var(--sm-gold-line); background: var(--sm-gold-ghost); }
+.btn.ghost.danger:hover { color: var(--sm-danger); }
+
+.detail-minor {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.detail-minor .btn { flex: 1; justify-content: center; }
+
+/* ============================================================
+   主题选择
+   ============================================================ */
+
+.theme-pop {
+  position: absolute;
+  top: 44px;
+  right: 12px;
+  z-index: 60;
+  width: 250px;
+  padding: 6px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-panel);
+  background: var(--sm-bg-raised);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+}
+
+.theme-pop-label {
+  padding: 4px 8px 6px;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sm-fg-3);
+}
+
+.theme-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--sm-r-control);
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  color: var(--sm-fg-2);
+}
+.theme-item:hover { background: var(--sm-hover-2); }
+.theme-item.on { background: var(--sm-surface-2); color: var(--sm-fg); box-shadow: inset 2px 0 0 var(--sm-gold); }
+
+.theme-name { font-size: 12px; }
+.theme-hint { grid-column: 1; font-size: 10px; color: var(--sm-fg-3); }
+.theme-tag {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  padding: 0 5px;
+  border: 1px solid var(--sm-line);
+  border-radius: 2px;
+  font-size: 9px;
+  color: var(--sm-fg-3);
+}
+
+/* ============================================================
+   主机风格（全屏）
+   ============================================================ */
+
+.console-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--sm-line);
+}
+
+.console-cats { display: flex; gap: 4px; overflow: hidden; }
+
+.console-cats .cat {
+  width: auto;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--sm-fg-3);
+}
+.console-cats .cat.on {
+  color: var(--sm-fg);
+  background: var(--sm-surface-2);
+  box-shadow: none;
+}
+
+.console-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  padding: 0 5vw;
+  overflow: hidden;
+}
+
+.row-track {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 30px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.row-track::-webkit-scrollbar { height: 0; }
+
+.row-track .tile {
+  flex: 0 0 auto;
+  scroll-snap-align: center;
+  border-color: transparent;
+  background: transparent;
+}
+
+.row-track .tile:hover { transform: scale(1.06); }
+.row-track .tile.on { transform: scale(1.14); border-color: transparent; box-shadow: none; }
+
+.console-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 44px;
+  padding: 0 24px;
+  border-top: 1px solid var(--sm-line);
+  font-size: 11px;
+  color: var(--sm-fg-3);
+}
+
+.foot-count { font-family: var(--sm-font-mono); }
+.foot-hint { flex: 1; }
+.foot-name { color: var(--sm-fg); }
+
+/* ============================================================
+   主题：Steam（深蓝灰，左侧竖列，横条封面）
+   ============================================================ */
+
+html[data-theme="steam"] {
+  --sm-bg: #171a21;
+  --sm-bg-raised: #1b2838;
+  --sm-surface-2: #223a54;
+  --sm-surface-3: #2a475e;
+  --sm-line: #2a3f5a;
+  --sm-line-strong: #3d6488;
+  --sm-hover-2: rgba(102, 192, 244, 0.08);
+  --sm-hover-3: rgba(102, 192, 244, 0.14);
+  --sm-fg: #e6edf3;
+  --sm-fg-2: #b8c6d4;
+  --sm-fg-3: #7a8b9c;
+  --sm-gold: #66c0f4;
+  --sm-gold-line: rgba(102, 192, 244, 0.42);
+  --sm-gold-ghost: rgba(102, 192, 244, 0.1);
+}
+
+html[data-theme="steam"] .topbar { background: #171a21; }
+html[data-theme="steam"] .sidebar { background: #1b2838; }
+
+/* Steam 的库是密排小卡，信息在卡片下方一行 */
+html[data-theme="steam"] .grid {
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 8px;
+}
+html[data-theme="steam"] .tile-info { padding: 6px 8px 7px; }
+
+/* ============================================================
+   主题：Switch 2（浅色，红色强调，横向方块）
+   ============================================================ */
+
+html[data-theme="switch"] {
+  --sm-bg: #ebedf0;
+  --sm-bg-raised: #f7f8fa;
+  --sm-surface-2: #dfe3e8;
+  --sm-surface-3: #cdd3da;
+  --sm-line: #d3d8de;
+  --sm-line-strong: #b6bec8;
+  --sm-hover-2: rgba(0, 0, 0, 0.05);
+  --sm-hover-3: rgba(0, 0, 0, 0.08);
+  --sm-fg: #1c1e21;
+  --sm-fg-2: #4a4f56;
+  --sm-fg-3: #7d848d;
+  --sm-gold: #d5323f;
+  --sm-gold-line: rgba(213, 50, 63, 0.4);
+  --sm-gold-ghost: rgba(213, 50, 63, 0.08);
+  --sm-window-border: transparent;
+}
+
+html[data-theme="switch"] .console-top,
+html[data-theme="switch"] .console-foot {
+  background: #f7f8fa;
+  border-color: #d3d8de;
+}
+
+html[data-theme="switch"] .row-track .tile { width: 168px; }
+html[data-theme="switch"] .row-track .cover { aspect-ratio: 1 / 1; border-radius: 10px; }
+html[data-theme="switch"] .row-track .tile-info { display: none; }
+html[data-theme="switch"] .row-track .tile.on {
+  transform: scale(1.16);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
+  border-radius: 12px;
+}
+
+/* ============================================================
+   主题：PS5（全黑，浅蓝强调，横向大卡 + 背景氛围）
+   ============================================================ */
+
+html[data-theme="ps5"] {
+  --sm-bg: #05070d;
+  --sm-bg-raised: #0c111b;
+  --sm-surface-2: #161d2b;
+  --sm-surface-3: #1e2636;
+  --sm-line: #1b2434;
+  --sm-line-strong: #2f3d55;
+  --sm-hover-2: rgba(255, 255, 255, 0.05);
+  --sm-hover-3: rgba(255, 255, 255, 0.09);
+  --sm-fg: #f2f5fa;
+  --sm-fg-2: #b6bfd0;
+  --sm-fg-3: #6c7789;
+  --sm-gold: #8ab4ff;
+  --sm-gold-line: rgba(138, 180, 255, 0.45);
+  --sm-gold-ghost: rgba(138, 180, 255, 0.1);
+  --sm-window-border: transparent;
+}
+
+html[data-theme="ps5"] .app {
+  background:
+    radial-gradient(1200px 600px at 70% -10%, rgba(58, 96, 168, 0.22), transparent 60%),
+    radial-gradient(900px 500px at 10% 110%, rgba(28, 52, 96, 0.28), transparent 65%),
+    #05070d;
+}
+
+html[data-theme="ps5"] .console-top,
+html[data-theme="ps5"] .console-foot {
+  background: rgba(5, 7, 13, 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+html[data-theme="ps5"] .row-track { gap: 26px; }
+html[data-theme="ps5"] .row-track .tile { width: 300px; }
+html[data-theme="ps5"] .row-track .cover { aspect-ratio: 16 / 9; border-radius: 4px; }
+html[data-theme="ps5"] .row-track .tile-info { padding: 9px 2px 0; }
+html[data-theme="ps5"] .row-track .tile-sub { display: none; }
+html[data-theme="ps5"] .row-track .tile.on {
+  transform: scale(1.1);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+}
+
+/* 全屏时不要窗口边框 */
+html[data-theme="ps5"] .app,
+html[data-theme="switch"] .app { border: 0; }
+
+/* 主机主题的详情是全屏层，不是右侧抽屉 */
+html[data-theme="ps5"] .detail,
+html[data-theme="switch"] .detail {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  border-left: 0;
+  background: rgba(5, 7, 13, 0.86);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  backdrop-filter: blur(20px) saturate(1.2);
+}
+
+html[data-theme="switch"] .detail { background: rgba(240, 242, 245, 0.92); }
+
+html[data-theme="ps5"] .detail-hero,
+html[data-theme="switch"] .detail-hero { height: 46vh; }
+
+html[data-theme="ps5"] .detail-body,
+html[data-theme="switch"] .detail-body {
+  max-width: 720px;
+  margin: -90px auto 0;
+  padding: 0 24px 40px;
+  width: 100%;
+}
+
+html[data-theme="ps5"] .detail-title,
+html[data-theme="switch"] .detail-title { padding-top: 92px; }
+html[data-theme="ps5"] .detail-title h2,
+html[data-theme="switch"] .detail-title h2 { font-size: 26px; }
+
+/* ============================================================
+   修正：顶栏不换行、卡片对齐、横排居中
+   ============================================================ */
+
+/* 主机顶栏在 819px 宽的窗口里会把「全部游戏」拆成两行，
+   文字被折断比省略难看得多——宁可裁掉也不折行 */
+.console-top { white-space: nowrap; }
+.console-cats { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.console-cats .cat { flex: none; white-space: nowrap; }
+.console-top .btn { flex: none; white-space: nowrap; }
+.console-top .brand { flex: none; }
+
+/* 各行独立高度：否则同一行里最高那张会把邻居的封面拉长 */
+.grid { align-items: start; }
+.wall { align-items: start; }
+
+/* 横排内容不足一屏时居中；够了就正常从左边排（safe 关键字避免左端被裁掉） */
+.row-track { justify-content: safe center; }
+
+/* 两端渐变遮罩：暗示「右边还有」，不用画滚动条 */
+.console-stage { position: relative; }
+.console-stage::before,
+.console-stage::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 5vw;
+  pointer-events: none;
+  z-index: 2;
+}
+.console-stage::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--sm-bg), transparent);
+}
+.console-stage::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--sm-bg), transparent);
+}
+
+/* 没有封面时的首字母：给一块有质感的底，别像加载失败 */
+.cover.fallback {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(243, 195, 74, 0.08), transparent 70%),
+    linear-gradient(150deg, var(--sm-surface-2), var(--sm-surface-3));
+}
+
+.cover.fallback span {
+  font-size: 34px;
+  font-weight: 400;
+  color: var(--sm-fg-3);
+  opacity: 0.72;
+}
+
+html[data-theme="ps5"] .cover.fallback,
+html[data-theme="steam"] .cover.fallback {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(138, 180, 255, 0.12), transparent 70%),
+    linear-gradient(150deg, var(--sm-surface-2), var(--sm-surface-3));
+}
+
+/* 等宽数字：计时器跳动时不该左右抖 */
+.session-time,
+.foot-count { font-variant-numeric: tabular-nums; }
+
+/* 横排容器留内边距：选中放大 14% 时左边缘不会被裁掉半个字 */
+.row-track { padding-inline: 22px; }
+
+/* 主机主题的详情：封面更大，标题与封面顶对齐，不要那 92px 的下推 */
+html[data-theme="ps5"] .detail-title,
+html[data-theme="switch"] .detail-title { padding-top: 0; }
+
+html[data-theme="ps5"] .cover.detail-cover,
+html[data-theme="switch"] .cover.detail-cover {
+  width: 200px;
+  border-radius: 8px;
+}
+
+html[data-theme="ps5"] .detail-head,
+html[data-theme="switch"] .detail-head { align-items: flex-end; }
+
+html[data-theme="ps5"] .detail-desc,
+html[data-theme="switch"] .detail-desc { font-size: 12.5px; max-width: 62ch; }
+
+/* 主机主题下按钮更宽一点，鼠标在十尺外也要点得中 */
+html[data-theme="ps5"] .btn.primary.block,
+html[data-theme="switch"] .btn.primary.block { height: 38px; font-size: 13px; max-width: 360px; }
+
+/* 横排容器留内边距：选中放大 14% 时左边缘不会被裁掉半个字 */
+.row-track { padding-inline: 22px; }
+
+/* 主机主题的详情：封面更大，标题与封面顶对齐，不要那 92px 的下推 */
+html[data-theme="ps5"] .detail-title,
+html[data-theme="switch"] .detail-title { padding-top: 0; }
+
+html[data-theme="ps5"] .cover.detail-cover,
+html[data-theme="switch"] .cover.detail-cover {
+  width: 200px;
+  border-radius: 8px;
+}
+
+html[data-theme="ps5"] .detail-head,
+html[data-theme="switch"] .detail-head { align-items: flex-end; }
+
+html[data-theme="ps5"] .detail-desc,
+html[data-theme="switch"] .detail-desc { font-size: 12.5px; max-width: 62ch; }
+
+/* 主机主题下按钮更宽一点，鼠标在十尺外也要点得中 */
+html[data-theme="ps5"] .btn.primary.block,
+html[data-theme="switch"] .btn.primary.block { height: 38px; font-size: 13px; max-width: 360px; }
+
+/* 主机详情：封面在上、标题在下。
+   之前用 flex-end 想让标题与封面底对齐，结果标题直接盖在封面上——
+   横向排列在两列宽度接近时必然重叠，纵向才是安全的 */
+html[data-theme="ps5"] .detail-head,
+html[data-theme="switch"] .detail-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+html[data-theme="ps5"] .detail-close,
+html[data-theme="switch"] .detail-close {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  background: rgba(0, 0, 0, 0.32);
+}
+html[data-theme="switch"] .detail-close { background: rgba(0, 0, 0, 0.06); }
+
+html[data-theme="ps5"] .detail-hero,
+html[data-theme="switch"] .detail-hero { height: 38vh; }
+
+/* 背景图自带游戏 LOGO，压暗一点免得和标题打架 */
+html[data-theme="ps5"] .detail-hero img { filter: blur(2px) brightness(0.36); }
+html[data-theme="switch"] .detail-hero img { filter: blur(2px) brightness(0.75); }
+
+html[data-theme="ps5"] .detail-body,
+html[data-theme="switch"] .detail-body { margin-top: -64px; }
+
+/* 主机详情：封面在上、标题在下。
+   之前用 flex-end 想让标题与封面底对齐，结果标题直接盖在封面上——
+   横向排列在两列宽度接近时必然重叠，纵向才是安全的 */
+html[data-theme="ps5"] .detail-head,
+html[data-theme="switch"] .detail-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+html[data-theme="ps5"] .detail-close,
+html[data-theme="switch"] .detail-close {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  background: rgba(0, 0, 0, 0.32);
+}
+html[data-theme="switch"] .detail-close { background: rgba(0, 0, 0, 0.06); }
+
+html[data-theme="ps5"] .detail-hero,
+html[data-theme="switch"] .detail-hero { height: 38vh; }
+
+/* 背景图自带游戏 LOGO，压暗一点免得和标题打架 */
+html[data-theme="ps5"] .detail-hero img { filter: blur(2px) brightness(0.36); }
+html[data-theme="switch"] .detail-hero img { filter: blur(2px) brightness(0.75); }
+
+html[data-theme="ps5"] .detail-body,
+html[data-theme="switch"] .detail-body { margin-top: -64px; }
+
+/* 分类条太长了就横向滚，不要折行——折行会把工具栏顶成两层 */
+.cats-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cats-row::-webkit-scrollbar { height: 0; }
+.cats-row .chip { flex: none; }
+
+.view-switch { flex: none; }
+.view-switch .chip { min-width: 40px; justify-content: center; }
+
+.toolbar { min-height: 40px; }
+
+/* 分类条太长了就横向滚，不要折行——折行会把工具栏顶成两层 */
+.cats-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cats-row::-webkit-scrollbar { height: 0; }
+.cats-row .chip { flex: none; }
+
+.view-switch { flex: none; }
+.view-switch .chip { min-width: 40px; justify-content: center; }
+
+.toolbar { min-height: 40px; }

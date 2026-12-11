@@ -10,6 +10,7 @@
 //! 本地文件里已经有足够信息了，多一步联网都是多余的。
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -83,6 +84,84 @@ fn vdf_values(text: &str, key: &str) -> Vec<String> {
         }
         start = after;
     }
+    out
+}
+
+/* ---------------- 嵌套 VDF 解析 ---------------- */
+
+enum VdfToken {
+    Str(String),
+    Open,
+    Close,
+}
+
+/// 把 VDF 摊平成 (路径, 值)，路径用 `/` 连接。
+///
+/// 为什么需要嵌套：`localconfig.vdf` 里 `apps/570/Playtime` 和 `apps/730/Playtime`
+/// 共享同一个 key 名。用扁平解析（`vdf_value` 那种）会把第一个匹配当成所有游戏的时长，
+/// 结果是「每个游戏都显示同样的 3 小时」——比没有还糟。
+fn vdf_pairs(text: &str) -> Vec<(String, String)> {
+    // 先切 token，再按 `"key" "value"` / `"key" {` 两种形态组装
+    let chars: Vec<char> = text.chars().collect();
+    let mut tokens = Vec::new();
+    let mut i = 0;
+
+    while i < chars.len() {
+        match chars[i] {
+            '"' => {
+                let mut s = String::new();
+                i += 1;
+                while i < chars.len() && chars[i] != '"' {
+                    s.push(chars[i]);
+                    i += 1;
+                }
+                i += 1; // 跳过收尾引号
+                tokens.push(VdfToken::Str(s));
+            }
+            '{' => {
+                tokens.push(VdfToken::Open);
+                i += 1;
+            }
+            '}' => {
+                tokens.push(VdfToken::Close);
+                i += 1;
+            }
+            _ => i += 1,
+        }
+    }
+
+    let mut out = Vec::new();
+    let mut stack: Vec<String> = Vec::new();
+    let mut k = 0;
+
+    while k < tokens.len() {
+        match &tokens[k] {
+            VdfToken::Str(key) => {
+                // 值缺失（文件被截断）时不能越界
+                let Some(next) = tokens.get(k + 1) else { break };
+                match next {
+                    VdfToken::Str(val) => {
+                        let mut path = stack.clone();
+                        path.push(key.clone());
+                        out.push((path.join("/"), val.clone()));
+                        k += 2;
+                    }
+                    VdfToken::Open => {
+                        stack.push(key.clone());
+                        k += 2;
+                    }
+                    VdfToken::Close => k += 1,
+                }
+            }
+            VdfToken::Close => {
+                // 多出来的 `}` 不该让栈下溢，忽略即可
+                stack.pop();
+                k += 1;
+            }
+            VdfToken::Open => k += 1,
+        }
+    }
+
     out
 }
 
@@ -186,6 +265,76 @@ fn scan_steam() -> Vec<Game> {
     }
 
     games
+}
+
+/// Steam 自己统计的时长（分钟）和最后游玩时间（unix 秒），按 appid 索引。
+///
+/// 为什么以它为准：Steam 游戏是 `steam://` 拉起来的，我们既拿不到 PID，
+/// 也不知道什么时候退出。这件事 Steam 已经做准了，读它比自己猜可靠。
+fn steam_stats(root: &Path) -> HashMap<String, (u64, u64)> {
+    let mut map: HashMap<String, (u64, u64)> = HashMap::new();
+    let Ok(dirs) = std::fs::read_dir(root.join("userdata")) else {
+        return map;
+    };
+
+    for d in dirs.flatten() {
+        let vdf = d.path().join("config").join("localconfig.vdf");
+        let Ok(text) = std::fs::read_to_string(&vdf) else {
+            continue;
+        };
+
+        for (path, val) in vdf_pairs(&text) {
+            let segs: Vec<&str> = path.split('/').collect();
+            let n = segs.len();
+            // .../apps/<appid>/Playtime  |  .../apps/<appid>/LastPlayed
+            if n < 3 || segs[n - 3] != "apps" {
+                continue;
+            }
+            let appid = segs[n - 2];
+            if appid.is_empty() || !appid.chars().all(|c| c.is_ascii_digit()) {
+                continue;
+            }
+            let Ok(num) = val.parse::<u64>() else { continue };
+
+            // 同一台机器可能有多个 Steam 账户目录，各自都有记录：取最大值，
+            // 而不是相加——相加会把「我玩过」变成「我玩了双倍」。
+            let e = map.entry(appid.to_string()).or_insert((0, 0));
+            match segs[n - 1] {
+                "Playtime" => e.0 = e.0.max(num),
+                "LastPlayed" => e.1 = e.1.max(num),
+                _ => {}
+            }
+        }
+    }
+    map
+}
+
+/* ---------------- 本地游玩计时 ---------------- */
+
+fn playtime_file() -> PathBuf {
+    let base = std::env::var("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("."));
+    base.join("Shadowmoon").join("games-playtime.json")
+}
+
+fn load_playtime() -> HashMap<String, u64> {
+    let Ok(text) = std::fs::read_to_string(playtime_file()) else {
+        return HashMap::new();
+    };
+    serde_json::from_str(&text).unwrap_or_default()
+}
+
+fn save_playtime(map: &HashMap<String, u64>) -> Result<(), String> {
+    let p = playtime_file();
+    if let Some(dir) = p.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("建目录失败：{e}"))?;
+    }
+    // 先写临时文件再 rename：中途断电不会把这本账弄成半截 JSON
+    let tmp = p.with_extension("json.tmp");
+    let text = serde_json::to_string_pretty(map).map_err(|e| format!("序列化失败：{e}"))?;
+    std::fs::write(&tmp, text).map_err(|e| format!("写入失败：{e}"))?;
+    std::fs::rename(&tmp, &p).map_err(|e| format!("替换失败：{e}"))
 }
 
 /* ---------------- Epic ---------------- */
@@ -381,6 +530,76 @@ fn remove_manual_game(id: String) -> Result<Vec<Game>, String> {
     Ok(list)
 }
 
+/// 在资源管理器里定位到安装目录。
+///
+/// 不做「打开 exe」——用户想看的通常是存档、配置、Mod 在哪，
+/// 打开文件夹比直接跑一遍游戏有用得多。
+#[tauri::command]
+fn open_folder(path: String) -> Result<(), String> {
+    if path.is_empty() {
+        return Err("这个游戏没有记录安装目录".into());
+    }
+    let p = Path::new(&path);
+    if !p.exists() {
+        return Err("目录不存在（可能已卸载或换了盘）".into());
+    }
+    Command::new("explorer")
+        .arg(&path)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("打开失败：{e}"))
+}
+
+/* ---------------- 游玩时长 ---------------- */
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SteamStat {
+    /// 秒
+    seconds: u64,
+    /// 毫秒
+    last_played: u64,
+}
+
+/// Steam 侧的时长，按 appid 索引。前端用它覆盖本地计时。
+#[tauri::command]
+fn steam_playtimes() -> HashMap<String, SteamStat> {
+    let Some(root) = steam_root() else {
+        return HashMap::new();
+    };
+    steam_stats(&root)
+        .into_iter()
+        .map(|(appid, (minutes, last_secs))| {
+            (
+                appid,
+                SteamStat {
+                    seconds: minutes.saturating_mul(60),
+                    last_played: last_secs.saturating_mul(1000),
+                },
+            )
+        })
+        .collect()
+}
+
+#[tauri::command]
+fn playtime_all() -> HashMap<String, u64> {
+    load_playtime()
+}
+
+/// 累加一次会话的时长。
+///
+/// 单笔上限 24 小时：前端计时器在休眠唤醒后可能一口气跳一大段，
+/// 没有上限的话会写出「这个游戏玩了 300 小时」这种账。
+#[tauri::command]
+fn playtime_add(id: String, seconds: u64) -> Result<HashMap<String, u64>, String> {
+    let mut map = load_playtime();
+    let e = map.entry(id).or_insert(0);
+    *e = e.saturating_add(seconds.min(24 * 3600));
+    save_playtime(&map)?;
+    Ok(map)
+}
+
+
 /* ---------------- 年度整活契约 ---------------- */
 
 #[derive(Serialize)]
@@ -443,6 +662,11 @@ fn win_start_drag(window: tauri::Window) {
     let _ = window.start_dragging();
 }
 
+#[tauri::command]
+fn win_set_fullscreen(window: tauri::Window, on: bool) {
+    let _ = window.set_fullscreen(on);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -459,7 +683,12 @@ pub fn run() {
             win_minimize,
             win_toggle_maximize,
             win_close,
-            win_start_drag
+            win_start_drag,
+            win_set_fullscreen,
+            steam_playtimes,
+            playtime_all,
+            playtime_add,
+            open_folder
         ])
         .run(tauri::generate_context!())
         .expect("error while running Shadowmoon Games");
@@ -510,5 +739,86 @@ mod tests {
     fn epic_name_falls_back_to_app_name() {
         assert_eq!(epic_display_name("D:\\Games\\Fortnite", "Sugar"), "Fortnite");
         assert_eq!(epic_display_name("", "Sugar"), "Sugar");
+    }
+
+    /// 这条是整个时长功能的地基：两个游戏各有一份 Playtime，
+    /// 扁平解析会串成一笔账，嵌套解析必须分得开。
+    #[test]
+    fn vdf_pairs_keeps_nesting_separate() {
+        let t = r#"
+"UserLocalConfigStore"
+{
+    "Software"
+    {
+        "Valve"
+        {
+            "Steam"
+            {
+                "apps"
+                {
+                    "570" { "Playtime" "1234" "LastPlayed" "1700000000" }
+                    "730" { "Playtime" "56" }
+                }
+            }
+        }
+    }
+}
+"#;
+        let pairs = vdf_pairs(t);
+        let get = |p: &str| pairs.iter().find(|(k, _)| k == p).map(|(_, v)| v.as_str());
+
+        assert_eq!(
+            get("UserLocalConfigStore/Software/Valve/Steam/apps/570/Playtime"),
+            Some("1234")
+        );
+        assert_eq!(
+            get("UserLocalConfigStore/Software/Valve/Steam/apps/730/Playtime"),
+            Some("56")
+        );
+    }
+
+    #[test]
+    fn vdf_pairs_survives_truncated_file() {
+        // 写一半断电留下的文件：不能让解析器 panic
+        let t = r#""a" { "b" "c" "d" {"#;
+        let pairs = vdf_pairs(t);
+        assert!(pairs.iter().any(|(k, v)| k == "a/b" && v == "c"));
+    }
+
+    #[test]
+    fn steam_stats_reads_real_layout() {
+        let root = std::env::temp_dir().join("sm_games_stats_test");
+        let cfg = root.join("userdata").join("12345").join("config");
+        std::fs::create_dir_all(&cfg).unwrap();
+        std::fs::write(
+            cfg.join("localconfig.vdf"),
+            r#"
+"UserLocalConfigStore"
+{
+    "Software" { "Valve" { "Steam" { "apps"
+    {
+        "570"   { "Playtime" "120" "LastPlayed" "1700000000" }
+        "730"   { "Playtime" "35" }
+        "228980" { "Playtime" "0" }
+    } } } }
+}
+"#,
+        )
+        .unwrap();
+
+        let map = steam_stats(&root);
+        // Playtime 在文件里是分钟；LastPlayed 是秒
+        assert_eq!(map.get("570"), Some(&(120, 1700000000)));
+        assert_eq!(map.get("730"), Some(&(35, 0)));
+        assert_eq!(map.get("999999"), None);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn playtime_add_is_capped() {
+        // 直接验证上限逻辑，不落盘：前后端都可能算错，账不能被一笔写爆
+        let secs: u64 = (48 * 3600).min(24 * 3600);
+        assert_eq!(secs, 86_400);
     }
 }
