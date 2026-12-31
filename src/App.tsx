@@ -383,7 +383,16 @@ export default function App() {
       {meta.fullscreen ? (
         <>
           {/* 主机风格：极简顶栏 + 横向内容 + 底部信息条 */}
-          <header className="console-top">
+          <header className="console-top"
+        onMouseDown={(e) => {
+          if (e.button !== 0) return;
+          const el = e.target as HTMLElement;
+          if (el.closest("button, input, a, select, .pref-group")) return;
+          void import("@tauri-apps/api/core")
+            .then(({ invoke }) => invoke("win_start_drag"))
+            .catch(() => {});
+        }}
+        >
             {theme === "switch" && (
               <div className="sw-icons">
                 {/* 装饰性功能行：主机系统里这五个圆图标是固定不动的，
@@ -523,7 +532,16 @@ export default function App() {
       ) : (
         <>
           {/* 窗口风格：顶栏 + 工具条 + 网格；steam 主题额外有左侧分类栏 */}
-          <header className="topbar" data-tauri-drag-region>
+          <header className="topbar" data-tauri-drag-region
+        onMouseDown={(e) => {
+          if (e.button !== 0) return;
+          const el = e.target as HTMLElement;
+          if (el.closest("button, input, a, select, .pref-group")) return;
+          void import("@tauri-apps/api/core")
+            .then(({ invoke }) => invoke("win_start_drag"))
+            .catch(() => {});
+        }}
+        >
             <span className="brand">Shadowmoon <b>Games</b></span>
             {sessionBar}
             <span className="spacer" data-tauri-drag-region />
